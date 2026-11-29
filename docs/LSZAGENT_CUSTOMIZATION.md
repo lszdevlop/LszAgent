@@ -61,6 +61,8 @@ node --test crates/agent-gui/test/custom/lsz-customization.test.mjs
 1. 将当前仓库推送到你自己的 GitHub **私有仓库**（因为内置了 API Key，建议使用 Private Repo，或者清空源码默认 Key 改在仓库 Settings → Secrets / Variables 中配置 `VITE_LSZ_API_KEY`、`LSZ_BUILTIN_API_KEY`）。
 2. 打标签并推送即可自动触发 `.github/workflows/desktop-release.yml` 编译 Windows (`Setup.exe` / `.msi` / `portable.zip`)、macOS (`aarch64` / `x64`)、Linux (`AppImage` / `.deb` / `.rpm`)：
    ```bash
-   git tag v2.0.39
-   git push origin main --tags
+   git tag -a v2.0.40 -m "LszAgent v2.0.40"
+   git push origin main
+   git push origin v2.0.40
    ```
+   > 只推单个标签，**不要用 `git push --tags`**：本地若拉过上游标签（上游有 100 多个 `v*` 标签），会全部推到 origin，每个都会触发一次 Desktop Release 全平台构建并发布。

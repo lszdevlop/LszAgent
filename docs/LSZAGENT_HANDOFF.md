@@ -107,8 +107,10 @@ flowchart LR
 ```bash
 cd /root/.gemini/antigravity/scratch/LiveAgent
 
-# 1. 拉取上游最新代码与标签
-git fetch upstream --tags
+# 1. 拉取上游最新代码（不要带 --tags：本仓库自己的 v2.0.39 标签与上游同名标签指向不同提交，
+#    带 --tags 会报 would clobber existing tag；本地已设 remote.upstream.tagOpt=--no-tags）
+git fetch upstream
+git log --oneline main..upstream/main   # 为空表示上游没有新提交，无需合并
 
 # 2. 合并上游 main 分支
 git merge upstream/main
@@ -122,7 +124,7 @@ node --test crates/agent-gui/test/custom/lsz-customization.test.mjs \
   crates/agent-gui/test/i18n/translations.test.mjs \
   crates/agent-gui/test/i18n/no-cjk-ui-literals.test.mjs
 
-# 4. 推送到私有仓库
+# 4. 推送到 origin（lszdevlop/LszAgent，公开仓库）
 git push origin main
 ```
 
