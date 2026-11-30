@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="docs/images/banner.webp" alt="LszAgent" />
-</p>
-
 <h1 align="center">LszAgent</h1>
 
 <p align="center">
