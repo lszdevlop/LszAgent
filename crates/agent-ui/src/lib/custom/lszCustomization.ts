@@ -181,7 +181,27 @@ export function readLszInviteCodeSet(): boolean {
   }
 }
 
+let invitePending = false;
+
+/**
+ * Decided once when settings load: a profile needs an invite code when it has none yet and
+ * either has no provider at all (a fresh install) or still uses the built-in provider (an
+ * upgrade from the shared key). Profiles that only use their own providers are left alone.
+ */
+export function decideLszInvitePending(providerIds: readonly string[]): boolean {
+  invitePending =
+    !readLszInviteCodeSet() &&
+    (providerIds.length === 0 || providerIds.includes(LSZ_BUILTIN_PROVIDER.id));
+  return invitePending;
+}
+
+/** Whether this launch shows the invite prompt (and keeps the setup guide closed). */
+export function isLszInvitePending(): boolean {
+  return invitePending;
+}
+
 export function markLszInviteCodeSet(): void {
+  invitePending = false;
   try {
     globalThis.localStorage?.setItem(INVITE_CODE_SET_STORAGE_KEY, "1");
   } catch {}

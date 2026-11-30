@@ -13,20 +13,20 @@ import { Input } from "@liveagent/ui/components/ui/input";
 import { useLocale } from "@liveagent/ui/i18n/index";
 import {
   isLszInviteCodeWellFormed,
+  isLszInvitePending,
   LSZ_INVITE_CODE_PREFIX,
   markLszBuiltinSeeded,
   markLszInviteCodeSet,
   normalizeLszInviteCode,
-  readLszInviteCodeSet,
 } from "@liveagent/ui/lib/custom/lszCustomization";
 import { type FormEvent, useState } from "react";
 import type { AppSettings } from "../settings";
 import { applyLszInviteCode, verifyLszInviteCode } from "./lszProviderSync";
 
 /**
- * LszAgent: asks for the invite code (the user's own CPA key) until one is accepted.
- * "Later" hides it until the next launch; existing users of the old shared key see it too,
- * so the shared key can be retired once everyone has entered their own code.
+ * LszAgent: asks for the invite code (the user's own CPA key) until one is accepted, on fresh
+ * installs and on profiles still using the built-in provider (see decideLszInvitePending).
+ * "Later" hides it until the next launch.
  */
 export function LszInviteCodeDialog({
   enabled,
@@ -36,7 +36,7 @@ export function LszInviteCodeDialog({
   setSettings: (updater: (prev: AppSettings) => AppSettings) => void;
 }) {
   const { t } = useLocale();
-  const [hidden, setHidden] = useState(() => readLszInviteCodeSet());
+  const [hidden, setHidden] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +70,7 @@ export function LszInviteCodeDialog({
 
   return (
     <Dialog
-      open={enabled && !hidden}
+      open={enabled && !hidden && isLszInvitePending()}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && !busy) setHidden(true);
       }}

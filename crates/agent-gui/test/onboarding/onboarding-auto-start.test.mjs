@@ -3,17 +3,7 @@ import test from "node:test";
 
 import { createTsModuleLoader } from "../helpers/load-ts-module.mjs";
 
-function setInviteCode(entered) {
-  const values = new Map(entered ? [["lszagent.invite-code-set.v1", "1"]] : []);
-  globalThis.localStorage = {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, String(value)),
-    removeItem: (key) => values.delete(key),
-  };
-}
-
-function load({ tauri, invoke, inviteCodeEntered = true }) {
-  setInviteCode(inviteCodeEntered);
+function load({ tauri, invoke, providerIds = ["own-provider"] }) {
   const loader = createTsModuleLoader({
     mocks: {
       "@tauri-apps/api/core": { invoke },
@@ -25,6 +15,8 @@ function load({ tauri, invoke, inviteCodeEntered = true }) {
       },
     },
   });
+  globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  loader.loadModule("@liveagent/ui/lib/custom/lszCustomization.ts").decideLszInvitePending(providerIds);
   return loader.loadModule("src/lib/onboardingAutoStart.ts");
 }
 
@@ -64,10 +56,10 @@ test("the browser host only honours the exact build-time flag", async () => {
   assert.equal(await mod.resolveOnboardingAutoStart("true"), true);
 });
 
-test("LszAgent keeps the guide closed until an invite code is entered", async () => {
+test("LszAgent keeps the guide closed while a fresh profile is asked for an invite code", async () => {
   const mod = load({
     tauri: true,
-    inviteCodeEntered: false,
+    providerIds: [],
     invoke: async () => assert.fail("no desktop command before the invite code"),
   });
   assert.equal(await mod.resolveOnboardingAutoStart(undefined), false);

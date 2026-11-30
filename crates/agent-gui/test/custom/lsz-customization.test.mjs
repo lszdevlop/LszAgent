@@ -308,3 +308,20 @@ test("an invite code that lists no models is refused", async () => {
   discoveredModels = () => [];
   await assert.rejects(sync.verifyLszInviteCode("sk-LszEmpty"), /no models/);
 });
+
+test("only fresh profiles and built-in provider users are asked for an invite code", () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  assert.equal(custom.decideLszInvitePending([]), true, "fresh install");
+  assert.equal(custom.decideLszInvitePending(["lsz-builtin", "own"]), true, "upgrade from shared key");
+  assert.equal(custom.decideLszInvitePending(["own"]), false, "own providers only");
+  assert.equal(custom.isLszInvitePending(), false);
+  custom.decideLszInvitePending([]);
+  custom.markLszInviteCodeSet();
+  assert.equal(custom.isLszInvitePending(), false, "entering a code ends the prompt");
+  assert.equal(custom.decideLszInvitePending([]), false, "and it stays done on the next launch");
+});

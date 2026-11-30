@@ -1,5 +1,6 @@
 import {
   clearLszUserModelSelected,
+  decideLszInvitePending,
   isLszUserModelSelected,
   LSZ_BUILTIN_PROVIDER,
   LSZ_MODEL_SYNC_INTERVAL_MS,
@@ -67,6 +68,7 @@ export async function ensureLszBuiltinProviderSeeded(input: {
   providers: CustomProvider[];
 }): Promise<{ document: KBrainSettingsDocument; providers: CustomProvider[] }> {
   const { document, providers } = input;
+  decideLszInvitePending(providers.map((provider) => provider.id));
   const alreadyPresent = providers.some((provider) => provider.id === LSZ_BUILTIN_PROVIDER.id);
   if (alreadyPresent) {
     markLszBuiltinSeeded();

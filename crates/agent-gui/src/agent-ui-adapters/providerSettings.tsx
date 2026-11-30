@@ -17,7 +17,6 @@ import { useLocale } from "@liveagent/ui/i18n/index";
 import { LSZ_DISABLE_API_KEY_REVEAL } from "@liveagent/ui/lib/custom/lszCustomization";
 import type { CustomHeader } from "@liveagent/ui/lib/providers/customHeaders";
 import { cn } from "@liveagent/ui/lib/shared/utils";
-import { discoverProviderModels } from "../lib/kbrain/discoverProviderModels";
 import {
   createDraftModelConfig,
   mergeFetchedModels,
@@ -26,6 +25,7 @@ import { useMemo, useState } from "react";
 import ccswitchLogoUrl from "../../src-tauri/icons/custom/ccswitch.png";
 import cherryStudioLogoUrl from "../../src-tauri/icons/custom/cherrystudio.png";
 import { createKBrainClient } from "../lib/kbrain/client";
+import { discoverProviderModels } from "../lib/kbrain/discoverProviderModels";
 import type { ProviderModelConfig } from "../lib/settings";
 import {
   type AppSettings,
