@@ -129,6 +129,8 @@ git push origin main
 ```
 
 ### 4.3 触发编译并发布新版本安装包（含在线自动更新）
+**版本号规则（2026-11-30 起）**：LszAgent 独立编号，每次发版在上一个 LszAgent 版本上递增补丁号（v2.0.40 → v2.0.41 → v2.0.42…），不再跟上游版本号对齐；在 GitHub Release 说明开头写明「基于上游 LiveAgent vX.Y.Z」。不能用四段号（如 `2.0.40.1`，发版脚本只认 `X.Y.Z` 语义化版本）；不要用带 `-` 的预发布后缀（如 `2.0.40-lsz.1`，比 `2.0.40` 还小且会被稳定通道过滤，客户端收不到更新）；`+N` 构建号未验证（文件名带 `+`），不用。
+
 仓库 Actions Secrets 中已配置专属 Tauri 更新器签名密钥（`TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`、`TAURI_UPDATER_PUBLIC_KEY`），且对应公钥已写入 [tauri.conf.json](file:///root/.gemini/antigravity/scratch/LiveAgent/crates/agent-gui/src-tauri/tauri.conf.json)。
 
 ```bash
