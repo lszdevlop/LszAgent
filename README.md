@@ -62,20 +62,6 @@
 
 ---
 
-## 🤝 Come Build With Us!
-
-<p align="center">
-  <img src="docs/images/QQ.png" alt="LiveAgent QQ Group" width="300" />
-</p>
-
-<p align="center">
-  Scan the QR code to join our QQ group and help drive LiveAgent development!<br/>
-  (Why a QQ group? It just packs a few more features than a WeChat group~)
-</p>
-
-
----
-
 ## Why LszAgent?
 
 LszAgent is a **local-first** AI agent desktop client. It deeply integrates large language model reasoning with local system tools, so the AI can genuinely operate your file system, run commands, and manage scheduled tasks — while the Gateway enables remote access and collaboration.
@@ -87,8 +73,6 @@ LszAgent is a **local-first** AI agent desktop client. It deeply integrates larg
 ---
 
 ## Core Features
-
-![](docs/images/product.webp)
 
 ### 🧠 Multi-Model & Chat
 
@@ -406,29 +390,6 @@ Install frontend dependencies once from the repository root with `pnpm install -
 
 - Shared source must not depend directly on either host: `pnpm check:ui-boundaries`
 - Keep the diff clean (no trailing whitespace): `git diff --check`
-
----
-
-## 👥 Contributors
-
-Thanks to everyone who has contributed to LiveAgent!
-
-<a href="https://github.com/Stack-Cairn/LiveAgent/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/contributors.svg" alt="Contributors" />
-</a>
-
----
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=Stack-Cairn%2FLiveAgent&type=date&legend=top-left">
-
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/star-history-dark.svg" />
-   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/star-history-light.svg" />
-   <img alt="Star History Chart" src="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/star-history-light.svg" />
- </picture>
-</a>
 
 ---
 

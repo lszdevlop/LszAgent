@@ -63,20 +63,6 @@
 
 ---
 
-## 🤝 一起来开发吧！
-
-<p align="center">
-  <img src="docs/images/QQ.png" alt="LiveAgent QQ 交流群" width="300" />
-</p>
-
-<p align="center">
-  欢迎扫码进群，一起推进 LiveAgent 的开发！<br/>
-  （至于为什么是QQ群，感觉功能比微信群多一些～）
-</p>
-
-
----
-
 ## 为什么是 LszAgent?
 
 LszAgent 是一个 **本地优先** 的 AI Agent 桌面客户端。它将大语言模型的推理能力与本地系统工具深度整合,让 AI 能够真正操作你的文件系统、执行命令、管理定时任务,同时通过 Gateway 实现远程访问与协作。
@@ -88,8 +74,6 @@ LszAgent 是一个 **本地优先** 的 AI Agent 桌面客户端。它将大语�
 ---
 
 ## 核心能力
-
-![](docs/images/product.webp)
 
 ### 🧠 多模型与对话
 
@@ -406,29 +390,6 @@ LszAgent/
 
 - 共享源码不得直接依赖任一宿主:`pnpm check:ui-boundaries`
 - 保持 diff 干净 (无行尾空白):`git diff --check`
-
----
-
-## 👥 贡献者
-
-感谢所有为 LiveAgent 做出贡献的朋友们！
-
-<a href="https://github.com/Stack-Cairn/LiveAgent/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/contributors.svg" alt="Contributors" />
-</a>
-
----
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=Stack-Cairn%2FLiveAgent&type=date&legend=top-left">
-
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/star-history-dark.svg" />
-   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/star-history-light.svg" />
-   <img alt="Star History Chart" src="https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/chart-assets/star-history-light.svg" />
- </picture>
-</a>
 
 ---
 
