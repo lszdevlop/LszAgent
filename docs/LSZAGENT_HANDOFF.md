@@ -9,13 +9,13 @@
 
 | 资产项 | 详情 |
 | --- | --- |
-| **软件品牌名称** | `LszAgent`（基于 LiveAgent `v2.0.39` 深度解耦定制） |
+| **软件品牌名称** | `LszAgent`（当前版本 `v2.0.41`，基于上游 LiveAgent `v2.0.40`；版本历史见第 6 节） |
 | **GitHub 仓库（`origin`）** | https://github.com/lszdevlop/LszAgent （Public 公开仓库，同时作为在线自动更新源，默认分支：`main`） |
 | **上游开源仓库（`upstream`）** | https://github.com/Stack-Cairn/LiveAgent.git |
-| **正式 Release 下载页** | https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.39 |
-| **成功发版 Actions 记录** | https://github.com/lszdevlop/LszAgent/actions/runs/45785700220 |
+| **正式 Release 下载页** | 最新版：https://github.com/lszdevlop/LszAgent/releases/latest （当前 `v2.0.41`） |
+| **成功发版 Actions 记录** | https://github.com/lszdevlop/LszAgent/actions/runs/46338647534 （v2.0.41） |
 | **本地源码仓库路径** | [LiveAgent](file:///root/.gemini/antigravity/scratch/LiveAgent) |
-| **本地已拉取正式安装包目录** | [dist-release](file:///root/.gemini/antigravity/scratch/LiveAgent/dist-release) |
+| **本地已拉取正式安装包目录** | [dist-release](file:///root/.gemini/antigravity/scratch/LiveAgent/dist-release)（只有 v2.0.39 的 Windows 旧包，新版本以 GitHub Releases 为准） |
 | **方案一（解包重打包版）留档目录** | [liveagent-custom-installer](file:///root/.gemini/antigravity/scratch/liveagent-custom-installer) |
 
 ### 内置第三方供应商参数（当前生效值）
@@ -29,12 +29,22 @@
 
 ---
 
-## 2. 已交付安装包清单（v2.0.39）
+## 2. 已交付安装包清单（v2.0.41）
 
-正式版全平台安装包均已托管至 https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.39 ：
+正式版全平台安装包托管在 https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.41 （由 Desktop Release 工作流构建上传，另附在线更新用的 `latest.json` 和 `.app.tar.gz` 更新包）。下载地址规律：`https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/<文件名>`，换版本只改两处版本号。
 
-| 平台 | 产物文件 | 体积 | 校验与使用备注 |
+| 平台 | 产物文件 | 体积 | 使用备注 |
 | --- | --- | --- | --- |
+| **Windows x64** | [LszAgent-v2.0.41-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-Windows-x64-Setup.exe) | 82.6 MB | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
+| **Windows x64** | [LszAgent-v2.0.41-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-Windows-x64.msi) | 97.9 MB | 企业部署 MSI 安装包 |
+| **Windows x64** | [LszAgent-v2.0.41-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-Windows-x64-portable.zip) | 97.6 MB | 免安装便携压缩包 |
+| **macOS (Apple Silicon)** | [LszAgent-v2.0.41-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-macOS-aarch64.dmg) | 150.0 MB | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
+| **macOS (Intel)** | [LszAgent-v2.0.41-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-macOS-x64.dmg) | 152.4 MB | 同上 |
+| **Linux x64** | [LszAgent-v2.0.41-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-Linux-x86_64.AppImage) | 175.1 MB | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
+| **Linux x64** | [LszAgent-v2.0.41-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-Linux-x86_64.deb) | 106.3 MB | Debian / Ubuntu 原生包 |
+| **Linux x64** | [LszAgent-v2.0.41-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.41/LszAgent-v2.0.41-Linux-x86_64.rpm) | 106.3 MB | RHEL / Fedora / Rocky 原生包 |
+
+--- | --- | --- | --- |
 | **Windows x64** | [LszAgent-v2.0.39-Windows-x64-Setup.exe](file:///root/.gemini/antigravity/scratch/LiveAgent/dist-release/LszAgent-v2.0.39-Windows-x64-Setup.exe) | 82.7 MB | 主力安装包（内置在线自动更新），SHA-256: `427167f7c041f41b762190458678df3bd6d76068dfbcf9d3b9379ab83d9f5c13` |
 | **Windows x64** | [LszAgent-v2.0.39-Windows-x64.msi](file:///root/.gemini/antigravity/scratch/LiveAgent/dist-release/LszAgent-v2.0.39-Windows-x64.msi) | 97.9 MB | 企业部署 MSI 安装包 |
 | **Windows x64** | [LszAgent-v2.0.39-Windows-x64-portable.zip](file:///root/.gemini/antigravity/scratch/LiveAgent/dist-release/LszAgent-v2.0.39-Windows-x64-portable.zip) | 97.6 MB | 免安装便携压缩包 |
@@ -116,9 +126,11 @@ git log --oneline main..upstream/main   # 为空表示上游没有新提交，�
 git merge upstream/main
 
 # 3. 执行全套静态门禁与定制单元测试
+#    服务器上没装 pnpm，下面的 pnpm 都写成 npx -y pnpm@10.32.1（与 package.json 的 packageManager 一致）
 pnpm install --frozen-lockfile
 pnpm check:ui-boundaries && pnpm typecheck:ui && pnpm typecheck:gui && pnpm typecheck:webui
 pnpm lint && pnpm check:knip && pnpm check:file-size
+pnpm test:webui   # Gateway WebUI，约 100 秒，应全部通过
 node --test crates/agent-gui/test/custom/lsz-customization.test.mjs \
   crates/agent-gui/test/settings/provider-modal-api-key-mask.test.mjs \
   crates/agent-gui/test/i18n/translations.test.mjs \
@@ -128,6 +140,15 @@ node --test crates/agent-gui/test/custom/lsz-customization.test.mjs \
 git push origin main
 ```
 
+**合并前先看上游改了什么**：`git log --format='%h %ad %s' --date=short main..upstream/main`、`git diff --stat main...upstream/main`；
+与我们改过的文件是否重叠：`comm -12 <(git diff --name-only <上游基点> main | sort) <(git diff --name-only <上游基点> upstream/main | sort)`；
+不动工作树试合并：`git merge-tree --write-tree --name-only main upstream/main`（只输出一个树哈希即无冲突）。
+K-brain 版本变化时，到 Stack-Cairn/K-brain 比较两个 `sourceRevision`，确认没动 `config.json` 结构（见第 5 节第 1 条）。
+
+**GUI 前端测试（`pnpm test:gui`）要逐个文件跑**：有两个文件在我们的定制下会卡住（见第 7 节），整套跑不完。
+做法：在 `crates/agent-gui` 下对 `test/` 里除 `test/backend/` 外的每个 `*.test.mjs` 执行 `timeout 240 node --test <文件>`（可 `xargs -P 3` 并行，约 13 分钟），
+再与上一次的结果比较：**失败的文件集合不变就算通过**；如有新增失败，到上游纯净代码（`git worktree add --detach <目录> upstream/main`）上跑同一文件，判断是上游问题还是我们的定制引起。
+
 ### 4.3 触发编译并发布新版本安装包（含在线自动更新）
 **版本号规则（2026-11-30 起）**：LszAgent 独立编号，每次发版在上一个 LszAgent 版本上递增补丁号（v2.0.40 → v2.0.41 → v2.0.42…），不再跟上游版本号对齐；在 GitHub Release 说明开头写明「基于上游 LiveAgent vX.Y.Z」。不能用四段号（如 `2.0.40.1`，发版脚本只认 `X.Y.Z` 语义化版本）；不要用带 `-` 的预发布后缀（如 `2.0.40-lsz.1`，比 `2.0.40` 还小且会被稳定通道过滤，客户端收不到更新）；`+N` 构建号未验证（文件名带 `+`），不用。
 
@@ -136,9 +157,16 @@ git push origin main
 ```bash
 # 版本号需符合语义化版本（vX.Y.Z），Desktop Release 会自动签名更新产物并上传 latest.json
 # 已安装旧版 LszAgent 的客户端会自动从 lszdevlop/LszAgent/releases.atom 检测到新版本并提示一键更新
-git tag -a v2.0.40 -m "LszAgent v2.0.40"
-git push origin v2.0.40
+git tag -a v2.0.42 -m "LszAgent v2.0.42 (based on upstream LiveAgent vX.Y.Z)"
+git push origin v2.0.42    # 只推这一个标签，不要 git push --tags（本地还有 100 多个上游旧标签，每个都会触发一次发版）
+
+# 发版完成后：工作流生成的 Release 说明是空的，补上基于哪个上游版本和本版改动
+gh release edit v2.0.42 -R lszdevlop/LszAgent --notes-file notes.md
+# 确认在线更新清单已指向新版本
+curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.json | jq -r .version
 ```
+推一个 `v*` 标签会同时触发 **Desktop Release**（约 20 分钟，四个平台）和 **Gateway Docker** 两个工作流。
+服务器上没有 Rust 工具链，改了 `src-tauri` 下的 Rust 代码只能靠这次 CI 编译验证。
 也可在 GitHub 仓库页面进入 **Actions → Desktop Release → Run workflow** 手动输入已有 Tag 触发重编。日常若只推送文档或非发布代码且不想消耗私有仓库 Actions 分钟数，可在提交信息末尾加上 `[skip ci]`。
 
 ---
@@ -162,3 +190,23 @@ git push origin v2.0.40
 5. **Rust 托盘菜单与 macOS 无证书签名细节**
    - Tauri `Menu::with_items(app, &menu_items)` 动态拼装菜单切片时，`PredefinedMenuItem::separator(app)?` 必须先绑定具名局部变量（见 [tray.rs](file:///root/.gemini/antigravity/scratch/LiveAgent/crates/agent-gui/src-tauri/src/services/tray.rs)），不可在 `vec![...]` 内取临时值引用（会触发 `rustc E0716`）。
    - GitHub Actions 未配置 `APPLE_SIGNING_IDENTITY` 密钥时，构建无签名 `.app` 必须执行 `env -u APPLE_SIGNING_IDENTITY`，否则空字符串环境变量会让 `tauri-bundler` 调用 `codesign -s ""` 导致打包失败（已在 [desktop-release.yml](file:///root/.gemini/antigravity/scratch/LiveAgent/.github/workflows/desktop-release.yml) 中处理妥当）。
+
+---
+
+## 6. 版本记录
+
+| 版本 | 日期 | 基于上游 | 主要内容 |
+| --- | --- | --- | --- |
+| v2.0.39 | 2026-11-26 | LiveAgent v2.0.39（`bc9bd8f8`） | 首个 LszAgent 版本：改名、内置供应商与模型同步、禁止查看明文 Key、在线更新改从本仓库取 |
+| v2.0.40 | 2026-11-29 | LiveAgent v2.0.40（`4a6d07e5`） | 合并上游 9 个提交（`@` 引用同工作区其他会话、新会话标题更可读、侧边栏按钮偏移修复、K-brain 0.107.50），合并提交 `8f0ba1b0`，无冲突 |
+| v2.0.41 | 2026-11-30 | LiveAgent v2.0.40 | 界面名称统一改为 LszAgent（`f0516acf` 侧边栏品牌、`dd323866` 全部翻译文案与界面字面量，机制见 LSZAGENT_CUSTOMIZATION.md）；保留「LiveAgent 浏览器扩展」和数据目录名「LiveAgent」。从这一版起采用独立编号 |
+
+## 7. 已知问题
+
+1. **47 个 GUI 测试失败（13 个文件），v2.0.39 起就有，不影响使用。** 这些文件在纯上游代码上全部通过，是定制引起的测试环境问题：
+   `storage.ts` → `lszProviderSync.ts` → `agent-ui-adapters/providerSettings.tsx` 间接引入了 `ccswitch.png`，测试加载器不处理图片；内置 `lsz-builtin` 供应商让「供应商数量」类断言多 1；托盘菜单改名等。
+   其中 `test/settings/provider-save-rejection.test.mjs`、`test/providers/kbrain-legacy-provider-deleted-reimport.test.mjs` 会卡住。
+   修法：让 `lszProviderSync.ts` 不依赖 UI 适配层（把 `discoverProviderModels` 的依赖下沉），或在这些测试里给图片加桩。
+2. **CUA 自我保护的提示文字仍写「允许操作 LiveAgent 自身」**（`crates/agent-gui/src/lib/tools/cuaSelfGuard.ts`，发给模型的提示），设置页的同一开关已显示为「允许操作 LszAgent 自身」。只是文字不一致：该保护按进程号/窗口编号识别自身，与名称无关。
+3. **内置接口的 API Key 随源码和安装包公开**（公开仓库 + 客户端可提取），请求走明文 HTTP。客户端里藏不住，限制应放在服务端（给这个 Key 设额度、并发和可用模型）。
+4. 刻意没改名的地方（改了可能影响功能或上游测试）：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、模型目录 URL、诊断包标题、日志、CC Switch 里叫「LiveAgent」的应用类型。
