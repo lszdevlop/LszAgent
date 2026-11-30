@@ -23,7 +23,8 @@ const SETTINGS_DOCUMENT = {
 };
 
 function createMemoryLocalStorage(initial = {}) {
-  const store = new Map(Object.entries(initial));
+  // These tests exercise storage after onboarding. First-run seeding has separate custom tests.
+  const store = new Map(Object.entries({ "lszagent.builtin-provider-seeded.v1": "1", ...initial }));
   return {
     getItem(key) {
       return store.has(key) ? store.get(key) : null;

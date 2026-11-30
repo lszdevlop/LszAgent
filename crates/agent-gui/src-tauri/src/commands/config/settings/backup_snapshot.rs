@@ -19,7 +19,8 @@ pub(crate) const BACKUP_PROTOCOL_VERSION: u32 = 1;
 /// v2：移除 skills 域（只同步启用开关没有意义，技能本体在磁盘上）；
 /// 新增 agents / modelFailover / stt 三域；system 域收窄为可移植偏好。
 /// v1 备份仍可导入：skills 字段被忽略，system 里的设备本地键被过滤。
-pub(crate) const BACKUP_SCHEMA_VERSION: u32 = 2;
+/// v3 将模型和语音服务凭据保留在本机，旧版读取器应拒绝导入。
+pub(crate) const BACKUP_SCHEMA_VERSION: u32 = 3;
 
 /// system 域中随快照流转的可移植偏好。
 ///
@@ -97,7 +98,7 @@ pub struct BackupSnapshot {
     /// 模型故障转移配置对象，按服务商类型分组。
     #[serde(default)]
     pub model_failover: Option<Value>,
-    /// STT 配置对象（原文，含密钥 —— 与 providers 域的明文策略一致）。
+    /// 可移植的 STT 配置。新版备份在采集时移除设备上的凭据。
     #[serde(default)]
     pub stt: Option<Value>,
 }
@@ -221,12 +222,12 @@ fn portable_system_subset(system: Option<Value>) -> Option<Value> {
 /// B 机器，形成循环。
 pub(crate) fn collect_backup_snapshot(conn: &Connection) -> Result<BackupSnapshot, String> {
     Ok(BackupSnapshot {
-        providers: load_providers(conn)?,
+        providers: load_providers(conn)?.map(crate::custom::backup_credentials::portable_providers),
         mcp: load_mcp(conn)?,
         system: portable_system_subset(load_system(conn)?),
         agents: load_agents(conn)?,
         model_failover: load_model_failover(conn)?,
-        stt: load_stt_raw(conn)?,
+        stt: load_stt_raw(conn)?.map(|stt| crate::custom::backup_credentials::portable_stt(stt, STT_SECRET_FIELDS)),
     })
 }
 
@@ -663,7 +664,8 @@ pub(crate) fn apply_backup_snapshot_to_db(
 ) -> Result<(), String> {
     let mut snapshot = snapshot.clone();
     remap_snapshot_provider_ids_to_local(conn, &mut snapshot)?;
-    if let Some(providers) = snapshot.providers.take() {
+    if let Some(mut providers) = snapshot.providers.take() {
+        crate::custom::backup_credentials::restore_providers(&mut providers, load_providers(conn)?.as_ref());
         save_providers(conn, providers)?;
     }
     if let Some(mcp) = snapshot.mcp.take() {
@@ -679,7 +681,8 @@ pub(crate) fn apply_backup_snapshot_to_db(
     if let Some(model_failover) = snapshot.model_failover.take() {
         save_model_failover(conn, model_failover)?;
     }
-    if let Some(stt) = snapshot.stt.take() {
+    if let Some(mut stt) = snapshot.stt.take() {
+        crate::custom::backup_credentials::prepare_stt_restore(&mut stt, load_stt_raw(conn)?.as_ref(), STT_SECRET_FIELDS);
         // 源设备可能处于「已清空密钥」等刻意不完整的状态，这份数据当初已被
         // 源侧 save_stt 接受过，应用侧不应再按「用户正在提交表单」的标准复验。
         let mut stt_payload = expect_object(stt, "备份内容 stt")?;

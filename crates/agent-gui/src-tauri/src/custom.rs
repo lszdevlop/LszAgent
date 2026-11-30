@@ -1,3 +1,5 @@
+pub(crate) mod backup_credentials;
+
 use serde_json::json;
 use std::fs;
 use std::path::Path;

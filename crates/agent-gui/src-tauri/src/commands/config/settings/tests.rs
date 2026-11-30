@@ -2649,6 +2649,8 @@ mod tests {
         assert!(err.contains("providers"), "应指出出错的域：{err}");
     }
 
+    include!("lsz_backup_roundtrip_test.rs");
+
     #[test]
     fn backup_snapshot_excludes_device_level_sync_config() {
         // 同步配置（WebDAV 地址/凭据）是设备级的，若随快照流转会让 A 机器的
@@ -3500,11 +3502,9 @@ mod tests {
             .expect("seed providers on device B");
         apply_backup_snapshot_to_db(&mut device_b, &parsed_snapshot).expect("apply on device B");
 
-        assert_eq!(
-            load_providers(&device_b).expect("load providers on B"),
-            load_providers(&device_a).expect("load providers on A"),
-            "设备 B 的 providers 应与设备 A 一致"
-        );
+        let restored = load_providers(&device_b).expect("load providers").expect("provider list");
+        assert_eq!(restored[0]["name"], "实机 Provider");
+        assert!(restored[0].get("apiKey").is_none(), "源设备密钥不可随备份传输");
         assert_eq!(
             load_mcp(&device_b).expect("load mcp on B"),
             load_mcp(&device_a).expect("load mcp on A"),

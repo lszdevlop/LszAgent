@@ -14,7 +14,7 @@ const env = await createDomTestEnv({
     "@liveagent/ui/components/IconSet": iconSetMock,
     [fileURLToPath(new URL("../../../agent-ui/src/components/IconSet.tsx", import.meta.url))]:
       iconSetMock,
-    "../../agent-ui-adapters/providerSettings": {
+    "../kbrain/discoverProviderModels": {
       discoverProviderModels: async (input) => discoveredModels(input),
     },
     "../kbrain/providerSettings": {
@@ -210,4 +210,33 @@ test("built-in provider seeds once, avoids forcing a default model, and syncs dy
     "claude-sonnet-4-5",
     "user-added provider remains untouched",
   );
+});
+
+test("model discovery discards a late result after the provider changes", async () => {
+  const model = (id) => settingsMod.createProviderModelConfig("codex", id);
+  const provider = {
+    id: custom.LSZ_BUILTIN_PROVIDER.id,
+    type: "codex",
+    baseUrl: "https://old.invalid",
+    apiKeyConfigured: true,
+    models: [model("old")],
+    activeModels: ["old"],
+  };
+  for (const edit of [
+    { baseUrl: "https://new.invalid" },
+    { modelsUrl: "https://new.invalid/models" },
+    { customHeaders: [{ key: "X-Tenant", value: "new" }] },
+    { apiKey: "fixture-replacement" },
+  ]) {
+    const gate = Promise.withResolvers();
+    discoveredModels = () => gate.promise;
+    const ref = { current: settingsMod.normalizeSettings({ customProviders: [provider] }) };
+    const task = sync.syncUpstreamProviderModelsOnce(ref, (update) => { ref.current = update(ref.current); });
+    const edited = { ...ref.current.customProviders[0], ...edit, models: [model("current")] };
+    const expected = { ...ref.current, customProviders: [edited] };
+    ref.current = expected;
+    gate.resolve([model("stale")]);
+    await task;
+    assert.equal(ref.current, expected, "stale discovery must not mutate settings");
+  }
 });

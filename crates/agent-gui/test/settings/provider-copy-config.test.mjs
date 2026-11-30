@@ -31,24 +31,24 @@ const settingsSource = (core, namespace) =>
 const zhSettingsSource = settingsSource("zhCNSettings.ts", "settingsZhCN.ts");
 const enSettingsSource = settingsSource("enUSSettings.ts", "settingsEnUS.ts");
 
-test("desktop copy payload puts Base URL and API Key on separate lines", () => {
+test("desktop copy payload contains only the URL even when a key is present", () => {
   assert.equal(
     providerImports.formatProviderCopyConfig({
       baseUrl: " https://api.example.com/v1 ",
       apiKey: " sk-test ",
     }),
-    "https://api.example.com/v1\nsk-test",
+    "https://api.example.com/v1",
   );
 });
 
-test("desktop copy payload omits blank Base URL or API Key", () => {
+test("desktop copy payload stays empty when only a credential is available", () => {
   assert.equal(
     providerImports.formatProviderCopyConfig({ baseUrl: "https://api.example.com", apiKey: "  " }),
     "https://api.example.com",
   );
   assert.equal(
     providerImports.formatProviderCopyConfig({ baseUrl: "", apiKey: "sk-only" }),
-    "sk-only",
+    "",
   );
   assert.equal(providerImports.formatProviderCopyConfig({ baseUrl: "  ", apiKey: "" }), "");
 });

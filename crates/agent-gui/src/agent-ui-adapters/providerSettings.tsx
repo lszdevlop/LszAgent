@@ -17,7 +17,7 @@ import { useLocale } from "@liveagent/ui/i18n/index";
 import { LSZ_DISABLE_API_KEY_REVEAL } from "@liveagent/ui/lib/custom/lszCustomization";
 import type { CustomHeader } from "@liveagent/ui/lib/providers/customHeaders";
 import { cn } from "@liveagent/ui/lib/shared/utils";
-import type { ProviderModelDiscoveryInput } from "@liveagent/ui/pages/settings/providerSettingsAdapter";
+import { discoverProviderModels } from "../lib/kbrain/discoverProviderModels";
 import {
   createDraftModelConfig,
   mergeFetchedModels,
@@ -32,7 +32,6 @@ import {
   type CodexRequestFormat,
   type CustomProvider,
   getDefaultUsageQueryConfig,
-  normalizeProviderModelConfigs,
   type ProviderId,
   updateCustomProviders,
 } from "../lib/settings";
@@ -43,18 +42,7 @@ import {
 } from "../pages/settings/CherryStudioImportModal";
 import type { SetSettingsFn } from "../pages/settings/types";
 
-export async function discoverProviderModels(
-  input: ProviderModelDiscoveryInput,
-): Promise<ProviderModelConfig[]> {
-  const response = await createKBrainClient().discoverProviderModels(input.providerId, input);
-  const models = Array.isArray(response)
-    ? response
-    : response && typeof response === "object"
-      ? (response as { models?: unknown }).models
-      : undefined;
-  if (!Array.isArray(models)) throw new Error("Malformed provider model discovery response");
-  return normalizeProviderModelConfigs(models, input.type);
-}
+export { discoverProviderModels };
 
 export const providerCredentialsRedacted = true;
 

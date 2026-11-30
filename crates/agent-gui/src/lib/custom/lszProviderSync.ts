@@ -11,7 +11,7 @@ import {
 } from "@liveagent/ui/lib/custom/lszCustomization";
 import { mergeFetchedModels } from "@liveagent/ui/pages/settings/providerUtils";
 import { type MutableRefObject, useEffect, useRef } from "react";
-import { discoverProviderModels } from "../../agent-ui-adapters/providerSettings";
+import { discoverProviderModels } from "../kbrain/discoverProviderModels";
 import {
   appProvidersFromKBrain,
   kBrainSettingsUpdateFromLegacyProviders,
@@ -194,7 +194,9 @@ export async function syncUpstreamProviderModelsOnce(
   const targets = snapshot.customProviders.filter(shouldAutoSyncProviderModels);
   if (targets.length === 0) return;
 
-  const updatesById = new Map<string, ProviderModelConfig[]>();
+  // React settings updates replace edited providers. Keep the exact request snapshot so a
+  // late response cannot update a changed, deleted, or recreated provider with the same ID.
+  const updates = new Map<CustomProvider, ProviderModelConfig[]>();
   await Promise.all(
     targets.map(async (provider) => {
       try {
@@ -211,7 +213,7 @@ export async function syncUpstreamProviderModelsOnce(
           customHeaders: provider.customHeaders,
         });
         if (models.length > 0) {
-          updatesById.set(provider.id, models);
+          updates.set(provider, models);
         }
       } catch {
         // Silent: transient upstream outage must never disrupt active chat sessions.
@@ -219,12 +221,12 @@ export async function syncUpstreamProviderModelsOnce(
     }),
   );
 
-  if (updatesById.size === 0) return;
+  if (updates.size === 0) return;
 
   setSettings((prev) => {
     let anyChanged = false;
     const nextProviders = prev.customProviders.map((provider) => {
-      const fetched = updatesById.get(provider.id);
+      const fetched = updates.get(provider);
       if (!fetched) return provider;
       const updated = reconcileSyncedProviderModels(provider, fetched);
       if (!updated) return provider;

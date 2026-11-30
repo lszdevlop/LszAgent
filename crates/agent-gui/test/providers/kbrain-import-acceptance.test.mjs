@@ -100,7 +100,8 @@ test("CC Switch and Cherry original import controls save, reload, discover and s
   } });
   t.after(() => env.cleanup());
   const oldStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  const cache = new Map();
+  // This fixture exercises manual imports after the built-in provider onboarding step.
+  const cache = new Map([["lszagent.builtin-provider-seeded.v1", "1"]]);
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (key) => cache.get(key) ?? null, setItem: (key, value) => cache.set(key, String(value)), removeItem: (key) => cache.delete(key) } });
   t.after(() => oldStorage ? Object.defineProperty(globalThis, "localStorage", oldStorage) : delete globalThis.localStorage);
   const oldFetch = globalThis.fetch;
