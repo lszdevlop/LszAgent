@@ -41,6 +41,8 @@
 
 ---
 
+2026-11-30 修复分支增加了备份凭据模块 `src-tauri/src/custom/backup_credentials.rs`，由备份快照的采集与还原入口调用。模型发现请求移到 `src/lib/kbrain/discoverProviderModels.ts`，设置 UI 和定时同步复用该入口。备份格式、兼容性与实测范围见 `docs/LSZAGENT_HANDOFF.md` 末节。
+
 ## 三、后续如何跟进上游同步更新
 
 ```bash

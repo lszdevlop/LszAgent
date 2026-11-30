@@ -203,10 +203,16 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 
 ## 7. 已知问题
 
-1. **47 个 GUI 测试失败（13 个文件），v2.0.39 起就有，不影响使用。** 这些文件在纯上游代码上全部通过，是定制引起的测试环境问题：
-   `storage.ts` → `lszProviderSync.ts` → `agent-ui-adapters/providerSettings.tsx` 间接引入了 `ccswitch.png`，测试加载器不处理图片；内置 `lsz-builtin` 供应商让「供应商数量」类断言多 1；托盘菜单改名等。
-   其中 `test/settings/provider-save-rejection.test.mjs`、`test/providers/kbrain-legacy-provider-deleted-reimport.test.mjs` 会卡住。
-   修法：让 `lszProviderSync.ts` 不依赖 UI 适配层（把 `discoverProviderModels` 的依赖下沉），或在这些测试里给图片加桩。
+1. v2.0.39 交接时曾记录 47 个 GUI 测试失败。本修复分支已经消除后台同步对设置 UI 的依赖，存储套件 24 项及本次所选其他前端回归均通过。全量 GUI 的剩余失败数有待重新统计。
 2. **CUA 自我保护的提示文字仍写「允许操作 LiveAgent 自身」**（`crates/agent-gui/src/lib/tools/cuaSelfGuard.ts`，发给模型的提示），设置页的同一开关已显示为「允许操作 LszAgent 自身」。只是文字不一致：该保护按进程号/窗口编号识别自身，与名称无关。
 3. **内置接口的 API Key 随源码和安装包公开**（公开仓库 + 客户端可提取），请求走明文 HTTP。客户端里藏不住，限制应放在服务端（给这个 Key 设额度、并发和可用模型）。
 4. 刻意没改名的地方（改了可能影响功能或上游测试）：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、模型目录 URL、诊断包标题、日志、CC Switch 里叫「LiveAgent」的应用类型。
+
+## 2026-11-30 代码审查修复交接
+
+修复分支 `fix/review-priorities-20261130` 基于 `286e1926`，代码提交 `323c7c78`。此批按独立分支交付；未生成发行版。内置模型服务的 HTTP 地址按运营方决定暂缓处理。
+
+- **配置备份**。快照 schema 升到 v3。普通导出、WebDAV 上传及导入前的本地备份使用同一个采集入口，移除 STT 密钥、旧 SQLite 供应商记录的凭据、自定义请求头和可能携带凭据的用量查询脚本。新设备导入后需自行配置这些项目。还原时，在匹配的本地配置上保留本机凭据；目标改变时不把旧凭据带给新的目标。v1/v2 仍可导入，已有旧备份的内容不受此次更新影响。此改动专门处理模型供应商和 STT，其他备份域沿用现有格式。
+- **模型发现**。`lszProviderSync.ts` 将异步结果绑定到发起请求时的供应商对象。编辑、删除或重建供应商后，迟到结果会丢弃，可由下一轮重新同步。`src/lib/kbrain/discoverProviderModels.ts` 是设置 UI 和后台轮询共享的无 UI 依赖入口。
+- **合并上游时**。凭据规则与单测集中于 `src-tauri/src/custom/backup_credentials.rs`。核对 `backup_snapshot.rs` 的采集、导入钩子和 schema 版本。如果上游新增凭据字段或导出入口，应核对相应字段的导出与跨设备还原行为。
+- **验证记录**。52 项相关前端测试通过，包含存储套件 24 项。Rust 3 项通过，覆盖凭据过滤、端点变更和两个 SQLite 内存数据库之间的完整备份往返。本次用隔离 Rust 测试工程编译实际备份、序列化与 SQLite 读写逻辑；未编译整个 Tauri 图形应用。GUI TypeScript、UI 依赖边界和源文件大小检查均通过。
