@@ -203,7 +203,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 
 ## 7. 已知问题
 
-1. v2.0.39 交接时曾记录 47 个 GUI 测试失败。本修复分支已经消除后台同步对设置 UI 的依赖，存储套件 24 项及本次所选其他前端回归均通过。2026-11-30 在 Linux 上重跑：前端 4910 项中 6 项失败，都是测试期望没跟着定制改——3 项因为多了内置 `lsz-builtin` 供应商（`kbrain-legacy-provider-deleted-reimport`、`kbrain-provider-migration`、`kbrain-provider-settings`），3 项因为文字改成了 LszAgent（`startup-hang-escapes`、`tray-menu` 两项）。Rust `--lib` 1371 项全部通过（编译前要在 `src-tauri/binaries/` 放 `k-brain`、`k-brain-computer`、`liveagent-gateway` 三个空占位文件）。
+1. v2.0.39 交接时曾记录 47 个 GUI 测试失败。本修复分支已经消除后台同步对设置 UI 的依赖，存储套件 24 项及本次所选其他前端回归均通过。2026-11-30 在 Linux 上重跑：前端 4910 项 0 失败（先前 6 项失败是测试期望没跟着定制改，已更新：3 项预置「内置供应商已初始化」标记，3 项改为期望 LszAgent 文字）。Rust `--lib` 1371 项全部通过（编译前要在 `src-tauri/binaries/` 放 `k-brain`、`k-brain-computer`、`liveagent-gateway` 三个空占位文件）。
 2. **CUA 自我保护的提示文字仍写「允许操作 LiveAgent 自身」**（`crates/agent-gui/src/lib/tools/cuaSelfGuard.ts`，发给模型的提示），设置页的同一开关已显示为「允许操作 LszAgent 自身」。只是文字不一致：该保护按进程号/窗口编号识别自身，与名称无关。
 3. **内置接口的 API Key 随源码和安装包公开**（公开仓库 + 客户端可提取），请求走明文 HTTP。客户端里藏不住，限制应放在服务端（给这个 Key 设额度、并发和可用模型）。
 4. 刻意没改名的地方（改了可能影响功能或上游测试）：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、模型目录 URL、诊断包标题、日志、CC Switch 里叫「LiveAgent」的应用类型。

@@ -117,7 +117,7 @@ test("a stalled startup step offers skip and restart, and only the first choice 
   clock.now += 1;
   screen.progress({ source: "pi", operation: "done" });
   assert.equal(skipButton.hidden, false);
-  assert.equal(skipButton.textContent, "Skip and open LiveAgent");
+  assert.equal(skipButton.textContent, "Skip and open LszAgent");
   assert.equal(retryButton.hidden, false);
   assert.equal(retryButton.textContent, "Restart local service and retry");
   assert.match(doc.querySelector("[data-boot-waiting]").textContent, /continues in the background/);

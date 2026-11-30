@@ -6,7 +6,8 @@ import { createTsModuleLoader } from "../helpers/load-ts-module.mjs";
 const HOST_MODULE = new URL("../../src/lib/host.ts", import.meta.url).pathname;
 
 function memoryStorage() {
-  const values = new Map();
+  // LszAgent: start after built-in provider onboarding; first-run seeding is covered in test/custom.
+  const values = new Map([["lszagent.builtin-provider-seeded.v1", "1"]]);
   return {
     getItem: (key) => values.get(key) ?? null,
     setItem: (key, value) => values.set(key, String(value)),

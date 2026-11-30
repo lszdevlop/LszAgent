@@ -69,7 +69,9 @@ test("startup imports legacy providers only after backend acknowledgement and re
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 
   const legacyKey = "liveagent.ui-settings.v1";
+  // LszAgent: start after built-in provider onboarding; first-run seeding is covered in test/custom.
   const local = new Map([
+    ["lszagent.builtin-provider-seeded.v1", "1"],
     [legacyKey, JSON.stringify({
       theme: "dark",
       selectedModel: { customProviderId: "legacy-provider", model: "legacy-model" },

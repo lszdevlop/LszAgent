@@ -92,7 +92,8 @@ async function startFixture() {
 
 test("provider settings use real HTTP for load, batch save, reload, and explicit key clearing", async () => {
   const fixture = await startFixture();
-  const localStorage = new Map();
+  // LszAgent: start after built-in provider onboarding; first-run seeding is covered in test/custom.
+  const localStorage = new Map([["lszagent.builtin-provider-seeded.v1", "1"]]);
   const previousStorage = globalThis.localStorage;
   globalThis.localStorage = {
     getItem: (key) => localStorage.get(key) ?? null,
