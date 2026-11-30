@@ -48,7 +48,9 @@ export const LSZ_BUILTIN_PROVIDER = {
   type: "codex" as ProviderId,
   requestFormat: "openai-responses" as CodexRequestFormat,
   baseUrl: env.VITE_LSZ_BASE_URL?.trim() || "http://142.91.102.27:8317/v1",
-  apiKey: env.VITE_LSZ_API_KEY?.trim() || "sk-MkSxLRCJmliAoW7QarmxL2FtcHos7C4KmV0fe4CkzdWmfVoD",
+  // No key ships in source. Each user enters their own CPA key as an invite code on first launch;
+  // a private build may still bake one in through VITE_LSZ_API_KEY.
+  apiKey: env.VITE_LSZ_API_KEY?.trim() || "",
   fallbackModelIds: [
     "gpt-6.2-astra",
     "gpt-6.2-sol",
@@ -97,6 +99,7 @@ export const LSZ_BUILTIN_PROVIDER = {
 
 const BUILTIN_SEEDED_STORAGE_KEY = "lszagent.builtin-provider-seeded.v1";
 const USER_SELECTED_MODEL_STORAGE_KEY = "lszagent.user-selected-model.v1";
+const INVITE_CODE_SET_STORAGE_KEY = "lszagent.invite-code-set.v1";
 
 function normalizeUrl(url: string): string {
   return url.trim().replace(/\/+$/, "").toLowerCase();
@@ -148,5 +151,38 @@ export function markLszUserModelSelected(): void {
 export function clearLszUserModelSelected(): void {
   try {
     globalThis.localStorage?.removeItem(USER_SELECTED_MODEL_STORAGE_KEY);
+  } catch {}
+}
+
+/** Invite codes are CPA keys; drop whitespace a chat app may add when the code is pasted. */
+export function normalizeLszInviteCode(code: string): string {
+  return code.replace(/\s+/g, "");
+}
+
+/** Every invite code the administrator issues starts with this prefix. */
+export const LSZ_INVITE_CODE_PREFIX = "sk-Lsz";
+
+/** Basic shape check before any network call: the prefix, then key characters only. */
+export function isLszInviteCodeWellFormed(code: string): boolean {
+  return (
+    code.startsWith(LSZ_INVITE_CODE_PREFIX) &&
+    code.length > LSZ_INVITE_CODE_PREFIX.length &&
+    /^[A-Za-z0-9_-]+$/.test(code)
+  );
+}
+
+/** True once this profile has an invite code, or when the build itself carries a key. */
+export function readLszInviteCodeSet(): boolean {
+  if (LSZ_BUILTIN_PROVIDER.apiKey) return true;
+  try {
+    return globalThis.localStorage?.getItem(INVITE_CODE_SET_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markLszInviteCodeSet(): void {
+  try {
+    globalThis.localStorage?.setItem(INVITE_CODE_SET_STORAGE_KEY, "1");
   } catch {}
 }

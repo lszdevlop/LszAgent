@@ -118,7 +118,7 @@ test("ProviderCredentialRow hides the eye reveal button and keeps input masked",
   }
 });
 
-test("built-in provider seeds once, avoids forcing a default model, and syncs dynamic upstream models while preserving user providers", async () => {
+test("invite code creates the built-in provider, avoids forcing a default model, and syncs dynamic upstream models while preserving user providers", async () => {
   const store = new Map();
   globalThis.localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -150,12 +150,34 @@ test("built-in provider seeds once, avoids forcing a default model, and syncs dy
     usageQuery: settingsMod.getDefaultUsageQueryConfig(),
   };
 
-  const seeded = await sync.ensureLszBuiltinProviderSeeded({
+  // No key ships in source, so startup seeding leaves the profile alone until an invite code.
+  const loaded = {
     document: { defaultProvider: "", defaultModel: "", providers: [userProvider] },
     providers: [userProvider],
-  });
+  };
+  assert.equal(custom.LSZ_BUILTIN_PROVIDER.apiKey, "");
+  assert.equal(await sync.ensureLszBuiltinProviderSeeded(loaded), loaded);
+  assert.deepEqual(savedUpdates, []);
+  assert.equal(custom.readLszInviteCodeSet(), false);
+
+  const discoveryInputs = [];
+  const previousDiscovery = discoveredModels;
+  discoveredModels = (input) => {
+    discoveryInputs.push(input);
+    return previousDiscovery(input);
+  };
+  const models = await sync.verifyLszInviteCode("sk-LszTeamMember1");
+  assert.equal(discoveryInputs[0].apiKey, "sk-LszTeamMember1");
+  assert.equal(discoveryInputs[0].baseUrl, custom.LSZ_BUILTIN_PROVIDER.baseUrl);
+  const withInvite = sync.applyLszInviteCode(
+    settingsMod.normalizeSettings({ ...settingsMod.getDefaultSettings(), customProviders: [userProvider] }),
+    "sk-LszTeamMember1",
+    models,
+  );
+  const seeded = { providers: withInvite.customProviders };
   assert.equal(seeded.providers.length, 2);
   assert.equal(seeded.providers[0].id, "lsz-builtin");
+  assert.equal(seeded.providers[0].apiKey, "sk-LszTeamMember1");
   assert.equal(seeded.providers[1].id, "user-own-provider");
 
   // Even if K-brain filled defaultProvider/defaultModel alphabetically, no model is selected before user picks one
@@ -239,4 +261,50 @@ test("model discovery discards a late result after the provider changes", async 
     await task;
     assert.equal(ref.current, expected, "stale discovery must not mutate settings");
   }
+});
+
+test("invite codes must start with sk-Lsz and contain only key characters", () => {
+  const ok = custom.isLszInviteCodeWellFormed;
+  assert.equal(custom.LSZ_INVITE_CODE_PREFIX, "sk-Lsz");
+  assert.equal(ok("sk-LszAbc123_-x"), true);
+  assert.equal(ok("sk-Lsz"), false, "prefix alone is not a code");
+  assert.equal(ok("sk-lszabc"), false, "prefix is case-sensitive");
+  assert.equal(ok("sk-Abc123"), false);
+  assert.equal(ok("sk-Lsz abc"), false);
+  assert.equal(custom.normalizeLszInviteCode(" sk-Lsz\nabc \t"), "sk-Lszabc");
+});
+
+test("a new invite code replaces the key of an existing built-in provider and keeps model choices", () => {
+  const model = (id) => settingsMod.createProviderModelConfig("codex", id);
+  const builtin = {
+    id: custom.LSZ_BUILTIN_PROVIDER.id,
+    name: "Default API",
+    type: "codex",
+    baseUrl: custom.LSZ_BUILTIN_PROVIDER.baseUrl,
+    isFullUrl: false,
+    apiKey: "",
+    apiKeyConfigured: true,
+    models: [model("a"), model("b")],
+    activeModels: ["a"],
+    reasoning: "off",
+    promptCachingEnabled: true,
+    nativeWebSearchEnabled: true,
+    useSystemProxy: false,
+    usageQuery: settingsMod.getDefaultUsageQueryConfig(),
+  };
+  const before = settingsMod.normalizeSettings({
+    ...settingsMod.getDefaultSettings(),
+    customProviders: [builtin],
+  });
+  const after = sync.applyLszInviteCode(before, "sk-LszNewCode", [model("a"), model("b"), model("c")]);
+  assert.equal(after.customProviders.length, 1);
+  const updated = after.customProviders[0];
+  assert.equal(updated.apiKey, "sk-LszNewCode");
+  assert.equal(updated.apiKeyConfigured, true);
+  assert.deepEqual(updated.activeModels, ["a", "c"], "keeps the user's choice; new models start active");
+});
+
+test("an invite code that lists no models is refused", async () => {
+  discoveredModels = () => [];
+  await assert.rejects(sync.verifyLszInviteCode("sk-LszEmpty"), /no models/);
 });

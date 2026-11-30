@@ -34,7 +34,10 @@ function buildFallbackModels(): ProviderModelConfig[] {
   );
 }
 
-function createBuiltinProviderRecord(models: ProviderModelConfig[]): CustomProvider {
+function createBuiltinProviderRecord(
+  models: ProviderModelConfig[],
+  apiKey: string = LSZ_BUILTIN_PROVIDER.apiKey,
+): CustomProvider {
   return {
     id: LSZ_BUILTIN_PROVIDER.id,
     name: LSZ_BUILTIN_PROVIDER.nameZh,
@@ -42,7 +45,7 @@ function createBuiltinProviderRecord(models: ProviderModelConfig[]): CustomProvi
     requestFormat: LSZ_BUILTIN_PROVIDER.requestFormat,
     baseUrl: LSZ_BUILTIN_PROVIDER.baseUrl,
     isFullUrl: false,
-    apiKey: LSZ_BUILTIN_PROVIDER.apiKey,
+    apiKey,
     apiKeyConfigured: true,
     models,
     activeModels: models.map((model) => model.id),
@@ -70,6 +73,10 @@ export async function ensureLszBuiltinProviderSeeded(input: {
     return input;
   }
   if (readLszBuiltinSeeded()) {
+    return input;
+  }
+  // Without a build-time key the provider is created when the user enters an invite code.
+  if (!LSZ_BUILTIN_PROVIDER.apiKey) {
     return input;
   }
 
@@ -105,6 +112,47 @@ export async function ensureLszBuiltinProviderSeeded(input: {
     console.warn("LszAgent built-in provider seed failed", error);
     return input;
   }
+}
+
+/** Asks the built-in endpoint for its models with the invite code; rejects an unusable code. */
+export async function verifyLszInviteCode(code: string): Promise<ProviderModelConfig[]> {
+  const models = await discoverProviderModels({
+    providerId: LSZ_BUILTIN_PROVIDER.id,
+    type: LSZ_BUILTIN_PROVIDER.type,
+    requestFormat: LSZ_BUILTIN_PROVIDER.requestFormat,
+    baseUrl: LSZ_BUILTIN_PROVIDER.baseUrl,
+    apiKey: code,
+    useSystemProxy: false,
+    isFullUrl: false,
+  });
+  if (models.length === 0) throw new Error("The invite code returned no models");
+  return models;
+}
+
+/**
+ * Stores a verified invite code as the built-in provider's key. An existing built-in provider
+ * keeps its model choices; otherwise the provider is created at the top of the list.
+ */
+export function applyLszInviteCode(
+  settings: AppSettings,
+  code: string,
+  models: ProviderModelConfig[],
+): AppSettings {
+  const existing = settings.customProviders.find(
+    (provider) => provider.id === LSZ_BUILTIN_PROVIDER.id,
+  );
+  if (existing === undefined) {
+    return updateCustomProviders(settings, [
+      createBuiltinProviderRecord(models, code),
+      ...settings.customProviders,
+    ]);
+  }
+  const synced = reconcileSyncedProviderModels(existing, models) ?? existing;
+  const updated: CustomProvider = { ...synced, apiKey: code, apiKeyConfigured: true };
+  return updateCustomProviders(
+    settings,
+    settings.customProviders.map((provider) => (provider === existing ? updated : provider)),
+  );
 }
 
 /**

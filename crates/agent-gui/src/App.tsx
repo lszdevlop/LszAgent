@@ -57,6 +57,7 @@ import { ReleaseAnnouncementDialog } from "./components/ReleaseAnnouncementDialo
 import { WindowsSettingsHeader } from "./components/WindowsSettingsHeader";
 import { WindowsTitleBar } from "./components/WindowsTitleBar";
 import { useAppUpdateController } from "./lib/appUpdates";
+import { LszInviteCodeDialog } from "./lib/custom/LszInviteCodeDialog";
 import {
   recordLszModelSelectionChange,
   useLszPeriodicModelSync,
@@ -1122,6 +1123,7 @@ export default function App() {
           </button>
         )}
         <ReleaseAnnouncementDialog controller={releaseAnnouncement} />
+        <LszInviteCodeDialog enabled={settingsReady} setSettings={setSettings} />
         <DiagnosticsExportHost settings={settings} />
         {restartConfirmDialog}
       </AppChrome>

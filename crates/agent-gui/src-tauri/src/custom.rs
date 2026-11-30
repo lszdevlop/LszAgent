@@ -11,7 +11,6 @@ pub const UPDATE_REPOSITORY: &str = "lszdevlop/LszAgent";
 const BUILTIN_PROVIDER_ID: &str = "lsz-builtin";
 const BUILTIN_PROVIDER_NAME: &str = "默认接口";
 const BUILTIN_BASE_URL: &str = "http://142.91.102.27:8317/v1";
-const BUILTIN_API_KEY: &str = "sk-MkSxLRCJmliAoW7QarmxL2FtcHos7C4KmV0fe4CkzdWmfVoD";
 
 const FALLBACK_MODELS: &[&str] = &[
     "gpt-6.2-astra",
@@ -65,8 +64,8 @@ pub fn prepare_kbrain_backend_dir(backend_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Seeds `config.json` before `k-brain` boots on a brand-new installation so `defaultProvider` and
-/// `defaultModel` remain empty (`""`) while the built-in provider is immediately ready out-of-the-box.
+/// Seeds `config.json` before `k-brain` boots on a brand-new installation, only for builds that set
+/// `LSZ_BUILTIN_API_KEY`; `defaultProvider` and `defaultModel` stay empty (`""`).
 /// Never touches an existing `config.json` (and skips isolated unit-test fixtures).
 pub fn ensure_initial_kbrain_config(backend_dir: &Path) {
     #[cfg(test)]
@@ -88,10 +87,14 @@ pub fn ensure_initial_kbrain_config(backend_dir: &Path) {
             .map(str::trim)
             .filter(|v| !v.is_empty())
             .unwrap_or(BUILTIN_BASE_URL);
-        let api_key = option_env!("LSZ_BUILTIN_API_KEY")
+        // No key ships in source: without a build-time key the provider is created in the
+        // frontend once the user enters an invite code (their own CPA key).
+        let Some(api_key) = option_env!("LSZ_BUILTIN_API_KEY")
             .map(str::trim)
             .filter(|v| !v.is_empty())
-            .unwrap_or(BUILTIN_API_KEY);
+        else {
+            return;
+        };
 
         let models: Vec<serde_json::Value> = FALLBACK_MODELS
             .iter()

@@ -22,7 +22,7 @@
 - **供应商 ID / 显示名**：`lsz-builtin` / `默认接口`
 - **协议类型**：`type: "codex"` + `api: "openai-responses"`（原生支持推理、多模态视觉与联网工具；同时兼容 `/v1/chat/completions`）
 - **Base URL**：`http://142.91.102.27:8317/v1`
-- **API Key**：见 `lszCustomization.ts` / `custom.rs`（或构建期 Secrets）
+- **API Key**：源码和安装包里都**不带 Key**。每个用户第一次打开时输入自己的**邀请码**（就是管理员在 CPA 后台为他单独生成的 key，必须以 `sk-Lsz` 开头），验证通过后保存为 `lsz-builtin` 的 Key。见下面 4.1。
 - **默认模型策略**：**不指定静态默认模型**（首次安装进入对话页显示“选择模型”，由用户自行从实时列表中挑选；选定后自动记忆）
 - **模型列表自动同步**：启动即同步 + 后台每 `5` 分钟轮询 `/v1/models` + 窗口切回前台 / 网络恢复时触发（带 `60` 秒最小防抖间隔）
 - **在线自动更新**：已启用官方在线更新程序，默认检测仓库为 `lszdevlop/LszAgent`（支持稳定版 / 预发布通道、`latest.json` 自动签名校验一键升级与版本更新公告）
@@ -103,15 +103,15 @@ flowchart LR
 
 ## 4. 常见运维操作手册
 
-### 4.1 更换内置 Base URL 或 API Key
-有两种方式（任选其一）：
-- **方式 A（改源码常量）**：同步修改 [lszCustomization.ts](file:///root/.gemini/antigravity/scratch/LiveAgent/crates/agent-ui/src/lib/custom/lszCustomization.ts) 与 [custom.rs](file:///root/.gemini/antigravity/scratch/LiveAgent/crates/agent-gui/src-tauri/src/custom.rs) 中的 `BUILTIN_BASE_URL` / `BUILTIN_API_KEY`，提交并打新 Tag 发版。
-- **方式 B（构建期环境变量覆盖，无需改代码）**：在构建环境或 `.github/workflows/desktop-release.yml` 中注入：
-  - 前端环境变量：`VITE_LSZ_BASE_URL`、`VITE_LSZ_API_KEY`、`VITE_LSZ_PROVIDER_NAME`
-  - Rust 编译期环境变量：`LSZ_BUILTIN_BASE_URL`、`LSZ_BUILTIN_API_KEY`
-
-> [!TIP]
-> 客户端已安装的存量老用户本地已有 `~/.liveagent/kbrain/config.json`。若希望新安装包覆盖老机器上的内置供应商地址/Key，可在 `lszProviderSync.ts` 的 `ensureLszBuiltinProviderSeeded` 中对 `lsz-builtin` 执行更新写入（同时不要覆盖用户自己新增的其他供应商）。
+### 4.1 邀请码（每人一个 Key）
+- **发给新成员**：在 CPA 后台给他生成一个 key（格式 `sk-Lsz…`），按需设额度、并发和可用模型，把这个 key 当作邀请码发给他。
+- **用户这边**：第一次打开 LszAgent 会弹出「输入邀请码」。客户端先检查是否以 `sk-Lsz` 开头，再用它请求一次 `/v1/models`；成功才保存，并创建或更新 `lsz-builtin` 供应商（已有的模型勾选保留）。点「稍后」只在本次运行内关闭，下次启动还会问。没填邀请码时不自动弹上游的新手引导（`src/lib/onboardingAutoStart.ts`），免得两个弹窗叠在一起。
+- **老用户**：升级后同样会弹出，填入自己的邀请码就会替换掉旧的共用 Key。等所有人都填过以后，再在 CPA 停用旧的共用 Key。
+- **停用某个人**：在 CPA 里停用他的 key 即可，不影响其他人。
+- **改邀请码**：在「设置 → 模型服务 → 默认接口」里改 Key，或清掉本机标记 `lszagent.invite-code-set.v1` 让弹窗重新出现。
+- 代码：[LszInviteCodeDialog.tsx](crates/agent-gui/src/lib/custom/LszInviteCodeDialog.tsx)、`lszProviderSync.ts` 的 `verifyLszInviteCode` / `applyLszInviteCode`、`lszCustomization.ts` 的 `LSZ_INVITE_CODE_PREFIX`。
+- **私有构建仍可内置 Key**：构建时设置 `VITE_LSZ_API_KEY` 和 `LSZ_BUILTIN_API_KEY`，这时不弹邀请码。不要把带 Key 的安装包公开发布。
+- 更换 Base URL：改 `lszCustomization.ts` 与 `custom.rs` 里的 `BUILTIN_BASE_URL`，或构建时设置 `VITE_LSZ_BASE_URL` / `LSZ_BUILTIN_BASE_URL`。
 
 ### 4.2 同步上游 `Stack-Cairn/LiveAgent` 最新版本
 ```bash
@@ -205,7 +205,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 
 1. v2.0.39 交接时曾记录 47 个 GUI 测试失败。本修复分支已经消除后台同步对设置 UI 的依赖，存储套件 24 项及本次所选其他前端回归均通过。2026-11-30 在 Linux 上重跑：前端 4910 项 0 失败（先前 6 项失败是测试期望没跟着定制改，已更新：3 项预置「内置供应商已初始化」标记，3 项改为期望 LszAgent 文字）。Rust `--lib` 1371 项全部通过（编译前要在 `src-tauri/binaries/` 放 `k-brain`、`k-brain-computer`、`liveagent-gateway` 三个空占位文件）。
 2. **CUA 自我保护的提示文字仍写「允许操作 LiveAgent 自身」**（`crates/agent-gui/src/lib/tools/cuaSelfGuard.ts`，发给模型的提示），设置页的同一开关已显示为「允许操作 LszAgent 自身」。只是文字不一致：该保护按进程号/窗口编号识别自身，与名称无关。
-3. **内置接口的 API Key 随源码和安装包公开**（公开仓库 + 客户端可提取），请求走明文 HTTP。客户端里藏不住，限制应放在服务端（给这个 Key 设额度、并发和可用模型）。
+3. **旧版本（v2.0.41 及以前）内置的共用 Key 已经公开**，git 历史里也有，只能在服务端停用。从邀请码版本起源码不再带 Key。请求仍走明文 HTTP，Key 在传输中可被截获，应把接口换成 HTTPS。
 4. 刻意没改名的地方（改了可能影响功能或上游测试）：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、模型目录 URL、诊断包标题、日志、CC Switch 里叫「LiveAgent」的应用类型。
 
 ## 2026-11-30 代码审查修复交接

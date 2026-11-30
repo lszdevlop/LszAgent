@@ -1,4 +1,5 @@
 import { invoke } from "@liveagent/app/shims/tauriCore";
+import { readLszInviteCodeSet } from "@liveagent/ui/lib/custom/lszCustomization";
 import { isKBrainBrowserHost } from "./host";
 
 /**
@@ -9,6 +10,8 @@ import { isKBrainBrowserHost } from "./host";
  * browser host. Anything unexpected keeps the guide on.
  */
 export async function resolveOnboardingAutoStart(browserSkipFlag: unknown): Promise<boolean> {
+  // LszAgent: until an invite code is entered, the invite prompt replaces the setup guide.
+  if (!readLszInviteCodeSet()) return false;
   if (isKBrainBrowserHost()) return browserSkipFlag !== "1";
   try {
     return (await invoke<boolean>("app_onboarding_auto_start")) !== false;

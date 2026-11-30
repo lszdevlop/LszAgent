@@ -3,7 +3,17 @@ import test from "node:test";
 
 import { createTsModuleLoader } from "../helpers/load-ts-module.mjs";
 
-function load({ tauri, invoke }) {
+function setInviteCode(entered) {
+  const values = new Map(entered ? [["lszagent.invite-code-set.v1", "1"]] : []);
+  globalThis.localStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+  };
+}
+
+function load({ tauri, invoke, inviteCodeEntered = true }) {
+  setInviteCode(inviteCodeEntered);
   const loader = createTsModuleLoader({
     mocks: {
       "@tauri-apps/api/core": { invoke },
@@ -52,4 +62,13 @@ test("the browser host only honours the exact build-time flag", async () => {
   assert.equal(await mod.resolveOnboardingAutoStart("1"), false);
   assert.equal(await mod.resolveOnboardingAutoStart(undefined), true);
   assert.equal(await mod.resolveOnboardingAutoStart("true"), true);
+});
+
+test("LszAgent keeps the guide closed until an invite code is entered", async () => {
+  const mod = load({
+    tauri: true,
+    inviteCodeEntered: false,
+    invoke: async () => assert.fail("no desktop command before the invite code"),
+  });
+  assert.equal(await mod.resolveOnboardingAutoStart(undefined), false);
 });

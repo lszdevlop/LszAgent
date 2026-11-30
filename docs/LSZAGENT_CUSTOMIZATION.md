@@ -11,12 +11,13 @@
      - `LSZ_APP_NAME = "LszAgent"`：软件品牌名。
      - `LSZ_DISABLE_API_KEY_REVEAL = true`：全局禁用设置页“小眼睛查看明文 API Key”及复制明文密钥。
      - `LSZ_DISABLE_AUTO_UPDATE = false`：保留官方在线自动更新、版本公告弹窗及“关于”页检查更新能力（如需彻底禁用仅需改为 `true`）。
-     - `LSZ_BUILTIN_PROVIDER`：内置第三方接口配置（默认 `http://142.91.102.27:8317/v1` + 对应 `API Key`，支持通过构建环境变量 `VITE_LSZ_BASE_URL` / `VITE_LSZ_API_KEY` / `VITE_LSZ_PROVIDER_NAME` 覆盖）。
+     - `LSZ_BUILTIN_PROVIDER`：内置第三方接口配置（默认 `http://142.91.102.27:8317/v1`；源码不带 Key，用户首次启动输入以 `sk-Lsz` 开头的邀请码；私有构建可用 `VITE_LSZ_BASE_URL` / `VITE_LSZ_API_KEY` / `VITE_LSZ_PROVIDER_NAME` 覆盖）。
      - `LSZ_MODEL_SYNC_INTERVAL_MS = 5 * 60 * 1000`：后台定期拉取上游 `/models` 的间隔（默认 5 分钟，同时支持启动后、窗口切回前台、网络恢复时自动增量同步）。
      - `LSZ_AUTO_SYNC_USER_PROVIDERS = false`：是否对用户自行添加的供应商也执行后台轮询（默认仅轮询内置动态接口，不影响用户自己添加的自定义供应商）。
 
 2. **`crates/agent-gui/src/lib/custom/lszProviderSync.ts`**
-   - **首次启动自动注入内置供应商**：不锁定固定默认模型（用户未手动选模型前保持“选择模型”状态，同时满足首次引导 `isAlreadyConfigured` 条件自动跳过新手引导）。
+   - **邀请码**：`verifyLszInviteCode` 用邀请码请求 `/models` 验证，`applyLszInviteCode` 创建或更新 `lsz-builtin`；弹窗在 `LszInviteCodeDialog.tsx`，由 `App.tsx` 挂载。
+   - **首次启动自动注入内置供应商**（仅当构建时提供了 Key）：不锁定固定默认模型（用户未手动选模型前保持“选择模型”状态，同时满足首次引导 `isAlreadyConfigured` 条件自动跳过新手引导）。
    - **完全兼容用户自行添加供应商**：用户可在“设置 → 模型服务”自由新增、编辑、删除任意供应商。
    - **后台定期同步模型列表**（`useLszPeriodicModelSync`）：定期调用 K-brain 模型发现接口拉取上游最新模型列表，仅在模型列表发生实际增减时无感更新状态；若当前选中的模型被上游下线，自动清空失效选择。
 
@@ -64,7 +65,7 @@ node --test crates/agent-gui/test/custom/lsz-customization.test.mjs
 
 ## 四、使用 GitHub Actions 一键编译全平台安装包
 
-1. 将当前仓库推送到你自己的 GitHub **私有仓库**（因为内置了 API Key，建议使用 Private Repo，或者清空源码默认 Key 改在仓库 Settings → Secrets / Variables 中配置 `VITE_LSZ_API_KEY`、`LSZ_BUILTIN_API_KEY`）。
+1. 将当前仓库推送到你自己的 GitHub **私有仓库**（源码已不带 Key，公开仓库也可以；如果要做内置 Key 的私有版本，在 Settings → Secrets 配置 `VITE_LSZ_API_KEY`、`LSZ_BUILTIN_API_KEY`，且不要公开发布这种安装包）。
 2. 打标签并推送即可自动触发 `.github/workflows/desktop-release.yml` 编译 Windows (`Setup.exe` / `.msi` / `portable.zip`)、macOS (`aarch64` / `x64`)、Linux (`AppImage` / `.deb` / `.rpm`)：
    ```bash
    git tag -a v2.0.40 -m "LszAgent v2.0.40"

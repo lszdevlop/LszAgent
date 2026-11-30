@@ -18,6 +18,15 @@ export const GUI_TRANSLATION_OVERRIDES: Record<Locale, Record<string, string>> =
   "zh-CN": {
     ...CHAT_PAGE_TRANSLATIONS["zh-CN"],
     ...PROVIDER_IMPORT_TRANSLATIONS["zh-CN"],
+    "lszInvite.title": "输入邀请码",
+    "lszInvite.description": "第一次使用需要输入管理员发给你的邀请码，输入一次就行。",
+    "lszInvite.placeholder": "粘贴邀请码",
+    "lszInvite.submit": "确定",
+    "lszInvite.checking": "正在验证…",
+    "lszInvite.later": "稍后",
+    "lszInvite.empty": "请先粘贴邀请码。",
+    "lszInvite.malformed": "邀请码格式不对，应以 {prefix} 开头。请检查是否复制完整。",
+    "lszInvite.invalid": "邀请码无效，或者暂时连不上服务器。请检查后重试，或联系管理员。",
     "app.loadingStalled": "本地服务长时间没有响应，设置还没有加载完成。",
     "app.restartLocalService": "重启本地服务",
     "app.restartingLocalService": "正在重启本地服务…",
@@ -401,6 +410,18 @@ export const GUI_TRANSLATION_OVERRIDES: Record<Locale, Record<string, string>> =
   "en-US": {
     ...CHAT_PAGE_TRANSLATIONS["en-US"],
     ...PROVIDER_IMPORT_TRANSLATIONS["en-US"],
+    "lszInvite.title": "Enter your invite code",
+    "lszInvite.description":
+      "Enter the invite code your administrator sent you. You only need to do this once.",
+    "lszInvite.placeholder": "Paste the invite code",
+    "lszInvite.submit": "Confirm",
+    "lszInvite.checking": "Checking…",
+    "lszInvite.later": "Later",
+    "lszInvite.empty": "Paste the invite code first.",
+    "lszInvite.malformed":
+      "This does not look like an invite code; it should start with {prefix}. Check that you copied all of it.",
+    "lszInvite.invalid":
+      "The invite code is not valid, or the server cannot be reached. Check it and try again, or ask your administrator.",
     "app.loadingStalled":
       "The local service has not answered for a while, so settings are still loading.",
     "app.restartLocalService": "Restart local service",
