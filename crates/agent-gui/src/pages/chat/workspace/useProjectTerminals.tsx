@@ -145,7 +145,7 @@ export function useProjectTerminals(params: UseProjectTerminalsParams) {
       } catch (error) {
         terminalAppExitGuard.reset();
         if (!cancelled) {
-          setErrorMessage(asErrorMessage(error, "退出 LiveAgent 失败"));
+          setErrorMessage(asErrorMessage(error, "退出 LszAgent 失败"));
         }
       }
     })

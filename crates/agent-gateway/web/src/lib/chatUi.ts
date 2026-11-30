@@ -1015,7 +1015,7 @@ export function resolveConversationBrowserTitle(params: {
   newConversationTitle: string;
 }) {
   const conversationId = params.conversationId?.trim() ?? "";
-  const newConversationTitle = params.newConversationTitle.trim() || "LiveAgent";
+  const newConversationTitle = params.newConversationTitle.trim() || "LszAgent";
   if (!conversationId || params.isLocalDraftConversation) {
     return newConversationTitle;
   }

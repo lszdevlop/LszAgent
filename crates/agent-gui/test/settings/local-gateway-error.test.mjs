@@ -12,7 +12,7 @@ test("local Gateway supervisor errors follow the interface language", () => {
   const zh = (key) => t(key, "zh-CN");
   assert.equal(
     localizeLocalGatewayError("Local Gateway port 50052 is already in use", zh),
-    "本地 Gateway 端口 50052 已被占用。请先关闭占用该端口的程序（例如另一个正在运行的 LiveAgent），再重试 Gateway 连接。",
+    "本地 Gateway 端口 50052 已被占用。请先关闭占用该端口的程序（例如另一个正在运行的 LszAgent），再重试 Gateway 连接。",
   );
   // String(error) from a rejected invoke keeps the message inside a prefix.
   assert.equal(

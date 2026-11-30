@@ -336,7 +336,7 @@ export function useSendChatTurn(params: UseSendChatTurnParams) {
   }) {
     const capabilities = liveAgentRuntimeCapabilities();
     if (!isTauriHost() && overrides?.gatewayBridgeRequestOverride) {
-      setErrorMessage("LiveAgent Gateway chat requests are unavailable on this host.");
+      setErrorMessage("LszAgent Gateway chat requests are unavailable on this host.");
       return false;
     }
     const overrideConversationId = overrides?.conversationIdOverride?.trim() ?? "";

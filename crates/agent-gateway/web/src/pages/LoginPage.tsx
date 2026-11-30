@@ -119,7 +119,7 @@ export function LoginPage({ token, error, isSubmitting, onTokenChange, onSubmit 
                 "max-820:text-2xl max-640:text-2xl max-380:text-2xl",
               )}
             >
-              LiveAgent Gateway
+              LszAgent Gateway
             </h1>
           </div>
           <p

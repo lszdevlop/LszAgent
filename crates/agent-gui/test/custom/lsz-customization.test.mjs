@@ -50,6 +50,26 @@ test("LszAgent brand and security switches are configured", () => {
   assert.equal(custom.LSZ_BUILTIN_PROVIDER.baseUrl, "http://142.91.102.27:8317/v1");
 });
 
+test("UI text shows LszAgent, keeping the browser extension and data folder names", () => {
+  const { lszBrandText } = env.loadModule("@liveagent/ui/i18n/lszBrandText.ts");
+  assert.equal(lszBrandText("Welcome to LiveAgent"), "Welcome to LszAgent");
+  assert.equal(lszBrandText("Requires the LiveAgent browser extension"), "Requires the LiveAgent browser extension");
+  assert.equal(lszBrandText("a LiveAgent folder is created"), "a LiveAgent folder is created");
+  assert.equal(lszBrandText("no brand here"), "no brand here");
+
+  const { translations } = env.loadModule("src/i18n/config.ts");
+  for (const locale of ["zh-CN", "en-US"]) {
+    const table = translations[locale];
+    assert.equal(table["app.name"], "LszAgent");
+    assert.match(table["chat.welcome"], /LszAgent/);
+    assert.match(table["settings.shortcutSummonDesc"], /LszAgent/);
+    for (const [key, value] of Object.entries(table)) {
+      const rest = value.replace(/LiveAgent\s?(?:浏览器扩展|browser extension|文件夹|folder)/g, "");
+      assert.doesNotMatch(rest, /LiveAgent/, `${locale} ${key} still says LiveAgent`);
+    }
+  }
+});
+
 test("desktop sidebar brand shows the LszAgent name instead of a hard-coded LiveAgent", () => {
   const source = readFileSync(
     new URL("../../src/agent-ui-adapters/sidebarChrome.tsx", import.meta.url),

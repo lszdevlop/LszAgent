@@ -388,7 +388,7 @@
       "file": "crates/agent-gui/src/pages/chat/workspace/useProjectTerminals.tsx",
       "reason": "owned by parallel work; migrate after merge",
       "literals": [
-        "退出 LiveAgent 失败"
+        "退出 LszAgent 失败"
       ]
     },
     {

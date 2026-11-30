@@ -194,7 +194,7 @@ export function AssistantReplyShareDialog({ source, onClose }: AssistantReplySha
                 ) : null}
                 <Markdown content={source.reply.trim()} readOnly />
                 <div className="flex justify-end pt-1 text-2xs text-muted-foreground/70">
-                  LiveAgent
+                  LszAgent
                 </div>
               </div>
             )}

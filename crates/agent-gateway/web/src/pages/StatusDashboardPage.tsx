@@ -1174,7 +1174,7 @@ function StatusDashboardContent({ onLocaleChange }: { onLocaleChange: (locale: L
             </div>
             <div className="items-start flex-col gap-2px flex">
               <p className="m-0 text-muted-foreground text-tiny tracking-0p18em uppercase">
-                LiveAgent Nexus
+                LszAgent Nexus
               </p>
               <h1 className="m-0 text-foreground tracking-minus-0p035em overflow-hidden max-w-360px text-2xl text-ellipsis whitespace-nowrap">
                 {t("statusDashboard.title")}

@@ -11,7 +11,7 @@ pub async fn planning_notification_test(app: tauri::AppHandle) -> Result<(), Str
     planning::notification::deliver(
         &app,
         format!("planning-test-{}", uuid::Uuid::new_v4()),
-        "LiveAgent".into(),
+        "LszAgent".into(),
         "日程通知测试 / Calendar notification test".into(),
         true,
     )

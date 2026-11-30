@@ -1,4 +1,5 @@
 import { LSZ_APP_NAME } from "../lib/custom/lszCustomization";
+import { lszBrandTable, lszBrandText } from "./lszBrandText";
 import { SHARED_TRANSLATIONS } from "./sharedTranslations";
 
 export type Locale = "zh-CN" | "en-US";
@@ -48,7 +49,7 @@ function mergeNamespace(host: HostTable, namespace: TranslationTable) {
     const overrides = host.overrides[locale];
     for (const [key, value] of Object.entries(namespace[locale])) {
       // Host overrides win over shared messages, as they do for the core table.
-      if (!Object.hasOwn(overrides, key)) target[key] = value;
+      if (!Object.hasOwn(overrides, key)) target[key] = lszBrandText(value);
     }
   }
 }
@@ -72,25 +73,25 @@ export function registerTranslations(namespace: TranslationTable) {
 export function sharedMessage(key: string, locale: Locale): string | undefined {
   if (key === "app.name") return LSZ_APP_NAME;
   const core: Record<string, string> = SHARED_TRANSLATIONS[locale];
-  if (Object.hasOwn(core, key)) return core[key];
+  if (Object.hasOwn(core, key)) return lszBrandText(core[key]);
   for (const namespace of registeredNamespaces) {
-    if (Object.hasOwn(namespace[locale], key)) return namespace[locale][key];
+    if (Object.hasOwn(namespace[locale], key)) return lszBrandText(namespace[locale][key]);
   }
   return undefined;
 }
 
 export function createHostTranslations(overrides: TranslationTable) {
   const translations: TranslationTable = {
-    "zh-CN": {
+    "zh-CN": lszBrandTable({
       ...SHARED_TRANSLATIONS["zh-CN"],
       "app.name": LSZ_APP_NAME,
       ...overrides["zh-CN"],
-    },
-    "en-US": {
+    }),
+    "en-US": lszBrandTable({
       ...SHARED_TRANSLATIONS["en-US"],
       "app.name": LSZ_APP_NAME,
       ...overrides["en-US"],
-    },
+    }),
   };
   const host = { translations, overrides };
   hostTables.push(host);

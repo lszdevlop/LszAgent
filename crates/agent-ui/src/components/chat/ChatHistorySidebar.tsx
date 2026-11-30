@@ -1631,7 +1631,7 @@ export const ChatHistorySidebar = memo(function ChatHistorySidebar(props: ChatHi
                     draggable={false}
                     className="size-8 shrink-0 select-none rounded-xl object-contain"
                   />
-                  <div className="min-w-0 truncate font-semibold tracking-tight">LiveAgent</div>
+                  <div className="min-w-0 truncate font-semibold tracking-tight">LszAgent</div>
                 </div>
               )}
 
