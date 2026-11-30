@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="docs/images/banner.webp" alt="LiveAgent" />
+  <img src="docs/images/banner.webp" alt="LszAgent" />
 </p>
 
-<h1 align="center">LiveAgent</h1>
+<h1 align="center">LszAgent</h1>
+
+<p align="center">
+  基于开源项目 <a href="https://github.com/Stack-Cairn/LiveAgent">LiveAgent</a> 的定制版
+</p>
 
 <p align="center">
   <strong>Your Local-First AI Agent Desktop</strong><br/>
@@ -77,9 +81,9 @@
 
 ---
 
-## 为什么是 LiveAgent?
+## 为什么是 LszAgent?
 
-LiveAgent 是一个 **本地优先** 的 AI Agent 桌面客户端。它将大语言模型的推理能力与本地系统工具深度整合,让 AI 能够真正操作你的文件系统、执行命令、管理定时任务,同时通过 Gateway 实现远程访问与协作。
+LszAgent 是一个 **本地优先** 的 AI Agent 桌面客户端。它将大语言模型的推理能力与本地系统工具深度整合,让 AI 能够真正操作你的文件系统、执行命令、管理定时任务,同时通过 Gateway 实现远程访问与协作。
 
 - **真正动手的 Agent** — 不止于对话:读写文件、精确编辑、执行 Bash、托管长驻进程
 - **生态完全开放** — MCP 协议桥接任意外部工具,Skills 技能包按需加载
@@ -124,7 +128,7 @@ LiveAgent 是一个 **本地优先** 的 AI Agent 桌面客户端。它将大语
 
 ## 下载与部署
 
-安装包由 GitHub Actions 自动构建、签名并发布,请前往 [**GitHub Releases**](https://github.com/Stack-Cairn/LiveAgent/releases/latest) 获取最新版本。
+安装包由 GitHub Actions 自动构建、签名并发布,请前往 [**GitHub Releases**](https://github.com/lszdevlop/LszAgent/releases/latest) 获取最新版本。
 
 ### 系统要求
 
@@ -136,32 +140,32 @@ LiveAgent 是一个 **本地优先** 的 AI Agent 桌面客户端。它将大语
 
 ### macOS 用户
 
-从 [Releases](https://github.com/Stack-Cairn/LiveAgent/releases/latest) 下载对应芯片的 DMG,打开后将 LiveAgent 拖入「应用程序」:
+从 [Releases](https://github.com/lszdevlop/LszAgent/releases/latest) 下载对应芯片的 DMG,打开后将 LszAgent 拖入「应用程序」:
 
-- Apple Silicon(M 系列):`LiveAgent-<版本>-macOS-aarch64.dmg`
-- Intel:`LiveAgent-<版本>-macOS-x64.dmg`
+- Apple Silicon(M 系列):`LszAgent-<版本>-macOS-aarch64.dmg`
+- Intel:`LszAgent-<版本>-macOS-x64.dmg`
 
-> 安装包已签名并通过 Apple 公证,首次启动无需在安全设置中手动放行。
+> 安装包没有 Apple 签名和公证。首次启动如被系统拦截,请执行 `xattr -cr /Applications/LszAgent.app`。
 
 ### Windows 用户
 
-从 [Releases](https://github.com/Stack-Cairn/LiveAgent/releases/latest) 按需选择一种安装方式:
+从 [Releases](https://github.com/lszdevlop/LszAgent/releases/latest) 按需选择一种安装方式:
 
 | 方式 | 文件 | 适合 |
 |---|---|---|
-| 安装向导 | `LiveAgent-<版本>-Windows-x64-Setup.exe` | 大多数用户 |
-| MSI 包 | `LiveAgent-<版本>-Windows-x64.msi` | 企业分发 / 静默安装 |
-| 便携版 | `LiveAgent-<版本>-Windows-x64-portable.zip` | 免安装,解压即用 |
+| 安装向导 | `LszAgent-<版本>-Windows-x64-Setup.exe` | 大多数用户 |
+| MSI 包 | `LszAgent-<版本>-Windows-x64.msi` | 企业分发 / 静默安装 |
+| 便携版 | `LszAgent-<版本>-Windows-x64-portable.zip` | 免安装,解压即用 |
 
 ### Linux 用户
 
-从 [Releases](https://github.com/Stack-Cairn/LiveAgent/releases/latest) 按发行版选择:
+从 [Releases](https://github.com/lszdevlop/LszAgent/releases/latest) 按发行版选择:
 
 | 格式 | 适用发行版 | 安装方式 |
 |---|---|---|
 | AppImage | 任意发行版 | `chmod +x` 后直接运行 |
-| DEB | Debian / Ubuntu 系 | `sudo dpkg -i LiveAgent-<版本>-Linux-x86_64.deb` |
-| RPM | Fedora / openSUSE 系 | `sudo rpm -i LiveAgent-<版本>-Linux-x86_64.rpm` |
+| DEB | Debian / Ubuntu 系 | `sudo dpkg -i LszAgent-<版本>-Linux-x86_64.deb` |
+| RPM | Fedora / openSUSE 系 | `sudo rpm -i LszAgent-<版本>-Linux-x86_64.rpm` |
 
 ### 需要远程访问? 部署 Gateway
 
@@ -311,7 +315,7 @@ location / {
 <summary><b>项目结构</b> — 目录树</summary>
 
 ```
-LiveAgent/
+LszAgent/
 ├── package.json                  # pnpm workspace 命令
 ├── pnpm-lock.yaml                # 统一前端依赖锁文件
 ├── crates/

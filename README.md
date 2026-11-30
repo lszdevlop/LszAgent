@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="docs/images/banner.webp" alt="LiveAgent" />
+  <img src="docs/images/banner.webp" alt="LszAgent" />
 </p>
 
-<h1 align="center">LiveAgent</h1>
+<h1 align="center">LszAgent</h1>
+
+<p align="center">
+  A customized build of the open-source <a href="https://github.com/Stack-Cairn/LiveAgent">LiveAgent</a> project
+</p>
 
 <p align="center">
   <strong>Your Local-First AI Agent Desktop</strong><br/>
@@ -76,9 +80,9 @@
 
 ---
 
-## Why LiveAgent?
+## Why LszAgent?
 
-LiveAgent is a **local-first** AI agent desktop client. It deeply integrates large language model reasoning with local system tools, so the AI can genuinely operate your file system, run commands, and manage scheduled tasks — while the Gateway enables remote access and collaboration.
+LszAgent is a **local-first** AI agent desktop client. It deeply integrates large language model reasoning with local system tools, so the AI can genuinely operate your file system, run commands, and manage scheduled tasks — while the Gateway enables remote access and collaboration.
 
 - **An agent that actually gets things done** — beyond chat: read and write files, make precise edits, run Bash, and supervise long-running processes
 - **A fully open ecosystem** — bridge any external tool via the MCP protocol, and load Skills packages on demand
@@ -123,7 +127,7 @@ LiveAgent is a **local-first** AI agent desktop client. It deeply integrates lar
 
 ## Download & Deployment
 
-Installers are automatically built, signed, and published by GitHub Actions — grab the latest version from [**GitHub Releases**](https://github.com/Stack-Cairn/LiveAgent/releases/latest).
+Installers are automatically built, signed, and published by GitHub Actions — grab the latest version from [**GitHub Releases**](https://github.com/lszdevlop/LszAgent/releases/latest).
 
 ### System Requirements
 
@@ -135,32 +139,32 @@ Installers are automatically built, signed, and published by GitHub Actions — 
 
 ### macOS
 
-Download the DMG matching your chip from [Releases](https://github.com/Stack-Cairn/LiveAgent/releases/latest), open it, and drag LiveAgent into Applications:
+Download the DMG matching your chip from [Releases](https://github.com/lszdevlop/LszAgent/releases/latest), open it, and drag LszAgent into Applications:
 
-- Apple Silicon (M-series): `LiveAgent-<version>-macOS-aarch64.dmg`
-- Intel: `LiveAgent-<version>-macOS-x64.dmg`
+- Apple Silicon (M-series): `LszAgent-<version>-macOS-aarch64.dmg`
+- Intel: `LszAgent-<version>-macOS-x64.dmg`
 
-> The installer is signed and notarized by Apple — no manual security override is needed on first launch.
+> The installer is not signed or notarized by Apple. If macOS blocks the first launch, run `xattr -cr /Applications/LszAgent.app`.
 
 ### Windows
 
-Pick an installation method from [Releases](https://github.com/Stack-Cairn/LiveAgent/releases/latest):
+Pick an installation method from [Releases](https://github.com/lszdevlop/LszAgent/releases/latest):
 
 | Method | File | Best for |
 |---|---|---|
-| Setup wizard | `LiveAgent-<version>-Windows-x64-Setup.exe` | Most users |
-| MSI package | `LiveAgent-<version>-Windows-x64.msi` | Enterprise distribution / silent install |
-| Portable | `LiveAgent-<version>-Windows-x64-portable.zip` | No install — unzip and run |
+| Setup wizard | `LszAgent-<version>-Windows-x64-Setup.exe` | Most users |
+| MSI package | `LszAgent-<version>-Windows-x64.msi` | Enterprise distribution / silent install |
+| Portable | `LszAgent-<version>-Windows-x64-portable.zip` | No install — unzip and run |
 
 ### Linux
 
-Choose by distribution from [Releases](https://github.com/Stack-Cairn/LiveAgent/releases/latest):
+Choose by distribution from [Releases](https://github.com/lszdevlop/LszAgent/releases/latest):
 
 | Format | Distributions | Install |
 |---|---|---|
 | AppImage | Any distribution | `chmod +x`, then run directly |
-| DEB | Debian / Ubuntu family | `sudo dpkg -i LiveAgent-<version>-Linux-x86_64.deb` |
-| RPM | Fedora / openSUSE family | `sudo rpm -i LiveAgent-<version>-Linux-x86_64.rpm` |
+| DEB | Debian / Ubuntu family | `sudo dpkg -i LszAgent-<version>-Linux-x86_64.deb` |
+| RPM | Fedora / openSUSE family | `sudo rpm -i LszAgent-<version>-Linux-x86_64.rpm` |
 
 ### Need Remote Access? Deploy the Gateway
 
@@ -311,7 +315,7 @@ Expand the Development Guide below for the full set of Make commands.
 <summary><b>Project Structure</b> — directory tree</summary>
 
 ```
-LiveAgent/
+LszAgent/
 ├── package.json                  # pnpm workspace commands
 ├── pnpm-lock.yaml                # Unified frontend dependency lock
 ├── crates/
