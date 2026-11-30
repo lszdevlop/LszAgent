@@ -1,4 +1,5 @@
 import { useSidebar } from "@liveagent/ui/components/ui/sidebar";
+import { LSZ_APP_NAME } from "@liveagent/ui/lib/custom/lszCustomization";
 import { useState } from "react";
 import iconSimpleUrl from "../../src-tauri/icons/icon-simple.png";
 import { AppUpdateButton } from "../components/AppUpdateButton";
@@ -31,7 +32,7 @@ export function DesktopSidebarBrand() {
         draggable={false}
         className="size-8 shrink-0 select-none rounded-xl object-contain"
       />
-      <div className="min-w-0 truncate font-semibold tracking-tight">LiveAgent</div>
+      <div className="min-w-0 truncate font-semibold tracking-tight">{LSZ_APP_NAME}</div>
     </div>
   );
 }

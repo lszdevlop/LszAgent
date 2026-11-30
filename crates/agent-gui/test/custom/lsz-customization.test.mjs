@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createDomTestEnv } from "../helpers/dom-test-env.mjs";
@@ -47,6 +48,15 @@ test("LszAgent brand and security switches are configured", () => {
   assert.equal(custom.LSZ_DISABLE_API_KEY_REVEAL, true);
   assert.equal(custom.LSZ_DISABLE_AUTO_UPDATE, false);
   assert.equal(custom.LSZ_BUILTIN_PROVIDER.baseUrl, "http://142.91.102.27:8317/v1");
+});
+
+test("desktop sidebar brand shows the LszAgent name instead of a hard-coded LiveAgent", () => {
+  const source = readFileSync(
+    new URL("../../src/agent-ui-adapters/sidebarChrome.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(source, />LiveAgent</);
+  assert.match(source, /\{LSZ_APP_NAME\}/);
 });
 
 test("ProviderCredentialRow hides the eye reveal button and keeps input masked", async () => {
