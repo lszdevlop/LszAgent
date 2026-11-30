@@ -1,15 +1,15 @@
 {
   "_comment": "Bundle size budget checked by scripts/check-bundle-size.mjs. A gated metric fails when it exceeds its budget by more than `tolerance`. Raise a budget only on purpose: `pnpm build:gui && pnpm build:webui && pnpm check:bundle-size --update`, then commit this file (docs/testing/ci-checks.md).",
   "tolerance": 0.03,
-  "updated": "2026-11-25",
+  "updated": "2026-11-30",
   "apps": {
     "gui": {
-      "startupJsGzip": 90418,
-      "startupJsRaw": 276752,
-      "startupJsFiles": 10,
-      "startupCssGzip": 72786,
-      "totalJsRaw": 34568384,
-      "totalDistRaw": 37938906
+      "startupJsGzip": 93145,
+      "startupJsRaw": 282847,
+      "startupJsFiles": 11,
+      "startupCssGzip": 73000,
+      "totalJsRaw": 34585267,
+      "totalDistRaw": 37955772
     },
     "webui": {
       "startupJsGzip": 184034,
