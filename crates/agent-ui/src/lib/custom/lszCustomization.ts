@@ -13,6 +13,12 @@ export const LSZ_DISABLE_API_KEY_REVEAL = true;
 /** Disables automatic/manual update checks and release announcements when set to true. */
 export const LSZ_DISABLE_AUTO_UPDATE = false;
 
+/**
+ * The update announcement no longer opens by itself after an update: it opened over the invite
+ * code prompt, and clicking it closed that prompt. Settings → About can still show it.
+ */
+export const LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT = false;
+
 /** Periodic interval (5 minutes) for refreshing upstream `/models` in the background. */
 export const LSZ_MODEL_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 

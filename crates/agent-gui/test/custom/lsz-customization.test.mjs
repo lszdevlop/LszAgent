@@ -47,6 +47,7 @@ test("LszAgent brand and security switches are configured", () => {
   assert.equal(custom.LSZ_APP_NAME, "LszAgent");
   assert.equal(custom.LSZ_DISABLE_API_KEY_REVEAL, true);
   assert.equal(custom.LSZ_DISABLE_AUTO_UPDATE, false);
+  assert.equal(custom.LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT, false);
   assert.equal(custom.LSZ_BUILTIN_PROVIDER.baseUrl, "http://142.91.102.27:8317/v1");
 });
 
@@ -77,6 +78,14 @@ test("desktop sidebar brand shows the LszAgent name instead of a hard-coded Live
   );
   assert.doesNotMatch(source, />LiveAgent</);
   assert.match(source, /\{LSZ_APP_NAME\}/);
+});
+
+test("the update announcement does not open by itself over the invite code prompt", () => {
+  const source = readFileSync(new URL("../../src/App.tsx", import.meta.url), "utf8");
+  assert.match(
+    source,
+    /useReleaseAnnouncementController\(\{\s*enabled: LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT &&/,
+  );
 });
 
 test("ProviderCredentialRow hides the eye reveal button and keeps input masked", async () => {

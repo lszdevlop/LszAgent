@@ -8,7 +8,10 @@ import { Pin } from "@liveagent/ui/components/IconSet";
 import { useConfirmDialog } from "@liveagent/ui/components/ui/confirm-dialog";
 import { Toaster } from "@liveagent/ui/components/ui/toaster";
 import { LocaleContext, t as translate, useLocaleContextValue } from "@liveagent/ui/i18n/index";
-import { LSZ_DISABLE_AUTO_UPDATE } from "@liveagent/ui/lib/custom/lszCustomization";
+import {
+  LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT,
+  LSZ_DISABLE_AUTO_UPDATE,
+} from "@liveagent/ui/lib/custom/lszCustomization";
 import {
   CATALOG_LIVE_DEFAULT_URL,
   configureCatalogLiveSources,
@@ -920,7 +923,7 @@ export default function App() {
     beforeRestart: beforeAppRestart,
   });
   const releaseAnnouncement = useReleaseAnnouncementController({
-    enabled: !LSZ_DISABLE_AUTO_UPDATE && settingsReady,
+    enabled: LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT && !LSZ_DISABLE_AUTO_UPDATE && settingsReady,
     currentVersion: __LIVEAGENT_APP_VERSION__,
   });
   // 托盘「检查更新」动作：controller 在监听 effect 之后创建，经 ref 回填。
