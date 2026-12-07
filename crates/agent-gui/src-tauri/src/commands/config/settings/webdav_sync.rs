@@ -296,11 +296,11 @@ fn backup_credentials(config: &BackupSyncConfig) -> Result<crate::services::webd
     if config.password.is_empty() {
         return Err("请先填写 WebDAV 密码".to_string());
     }
-    Ok(crate::services::webdav::WebdavCredentials {
-        base_url: config.url.clone(),
-        username: config.username.clone(),
-        password: config.password.clone(),
-    })
+    crate::services::webdav::WebdavCredentials::new(
+        config.url.clone(),
+        config.username.clone(),
+        config.password.clone(),
+    )
 }
 
 /// 校验下载到的 config 与 manifest 声明的大小/摘要一致。
