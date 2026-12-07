@@ -8,6 +8,7 @@ const iconSetMock = new Proxy({}, { get: () => () => null });
 
 let discoveredModels = [];
 let savedUpdates = [];
+let storedKeys = {};
 
 const env = await createDomTestEnv({
   mocks: {
@@ -16,6 +17,13 @@ const env = await createDomTestEnv({
       iconSetMock,
     "../kbrain/discoverProviderModels": {
       discoverProviderModels: async (input) => discoveredModels(input),
+    },
+    "./lszStoredKey": {
+      readLszStoredApiKey: async (id) => {
+        const value = storedKeys[id];
+        if (value instanceof Error) throw value;
+        return value ?? "";
+      },
     },
     "../kbrain/providerSettings": {
       appProvidersFromKBrain: (doc) => doc.providers,
@@ -333,4 +341,31 @@ test("only fresh profiles and built-in provider users are asked for an invite co
   custom.markLszInviteCodeSet();
   assert.equal(custom.isLszInvitePending(), false, "entering a code ends the prompt");
   assert.equal(custom.decideLszInvitePending([]), false, "and it stays done on the next launch");
+});
+
+test("a built-in provider that already stores a personal invite code is not asked again", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  const builtin = { id: "lsz-builtin", apiKey: "", apiKeyConfigured: true, models: [] };
+  const launch = async () => {
+    await sync.ensureLszBuiltinProviderSeeded({ document: {}, providers: [builtin] });
+    return custom.isLszInvitePending();
+  };
+
+  storedKeys = { "lsz-builtin": "sk-OldSharedKey123" };
+  assert.equal(await launch(), true, "the old shared key still asks");
+  storedKeys = { "lsz-builtin": new Error("backend unavailable") };
+  assert.equal(await launch(), true, "an unreadable key still asks");
+  storedKeys = {};
+  assert.equal(await launch(), true, "an empty key still asks");
+
+  storedKeys = { "lsz-builtin": " sk-LszPersonal42 " };
+  assert.equal(await launch(), false, "a stored personal code is accepted");
+  storedKeys = {};
+  assert.equal(await launch(), false, "and it stays done on the next launch");
+  storedKeys = {};
 });

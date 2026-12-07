@@ -1,12 +1,16 @@
 import {
   clearLszUserModelSelected,
   decideLszInvitePending,
+  isLszInviteCodeWellFormed,
+  isLszInvitePending,
   isLszUserModelSelected,
   LSZ_BUILTIN_PROVIDER,
   LSZ_MODEL_SYNC_INTERVAL_MS,
   LSZ_MODEL_SYNC_MIN_GAP_MS,
   markLszBuiltinSeeded,
+  markLszInviteCodeSet,
   markLszUserModelSelected,
+  normalizeLszInviteCode,
   readLszBuiltinSeeded,
   shouldAutoSyncProviderModels,
 } from "@liveagent/ui/lib/custom/lszCustomization";
@@ -28,6 +32,7 @@ import {
   type SelectedModel,
   updateCustomProviders,
 } from "../settings";
+import { readLszStoredApiKey } from "./lszStoredKey";
 
 function buildFallbackModels(): ProviderModelConfig[] {
   return LSZ_BUILTIN_PROVIDER.fallbackModelIds.map((id) =>
@@ -69,6 +74,7 @@ export async function ensureLszBuiltinProviderSeeded(input: {
 }): Promise<{ document: KBrainSettingsDocument; providers: CustomProvider[] }> {
   const { document, providers } = input;
   decideLszInvitePending(providers.map((provider) => provider.id));
+  await acceptStoredLszInviteCode(providers);
   const alreadyPresent = providers.some((provider) => provider.id === LSZ_BUILTIN_PROVIDER.id);
   if (alreadyPresent) {
     markLszBuiltinSeeded();
@@ -114,6 +120,27 @@ export async function ensureLszBuiltinProviderSeeded(input: {
     console.warn("LszAgent built-in provider seed failed", error);
     return input;
   }
+}
+
+/**
+ * A built-in provider that already stores a personal invite code (typed into Settings, or saved
+ * before the prompt existed) counts as done, so the prompt stops coming back on every launch.
+ * Only a missing key or the old shared key, which is not an sk-Lsz code, still asks.
+ */
+async function acceptStoredLszInviteCode(providers: readonly CustomProvider[]): Promise<void> {
+  if (!isLszInvitePending()) return;
+  const builtin = providers.find((provider) => provider.id === LSZ_BUILTIN_PROVIDER.id);
+  if (!builtin) return;
+  let key = builtin.apiKey?.trim() ?? "";
+  if (!key && builtin.apiKeyConfigured) {
+    try {
+      key = await readLszStoredApiKey(builtin.id);
+    } catch (error) {
+      console.warn("LszAgent could not read the stored built-in key", error);
+      return;
+    }
+  }
+  if (isLszInviteCodeWellFormed(normalizeLszInviteCode(key))) markLszInviteCodeSet();
 }
 
 /** Asks the built-in endpoint for its models with the invite code; rejects an unusable code. */

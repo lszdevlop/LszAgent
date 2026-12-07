@@ -97,10 +97,10 @@ flowchart LR
 - **发给新成员**：在 CPA 后台给他生成一个 key（格式 `sk-Lsz…`），按需设额度、并发和可用模型，把这个 key 当作邀请码发给他。
 - **谁会被问**：全新安装（一个供应商都没有）的用户，和还在用内置「默认接口」的老用户；只用自己添加的供应商的人不弹（`decideLszInvitePending`，加载设置时判断一次）。
 - **用户这边**：打开 LszAgent 会弹出「输入邀请码」。客户端先检查是否以 `sk-Lsz` 开头，再用它请求一次 `/v1/models`；成功才保存，并创建或更新 `lsz-builtin` 供应商（已有的模型勾选保留）。点「稍后」只在本次运行内关闭，下次启动还会问。这次启动要问邀请码时不自动弹上游的新手引导（`src/lib/onboardingAutoStart.ts`），免得两个弹窗叠在一起。更新后也不再自动弹「更新公告」（`LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT = false`，从 v2.0.45 起）：v2.0.44 及以前它会叠在邀请码弹窗上面，一点公告就等于在邀请码弹窗外面点了一下，邀请码弹窗被关掉。公告仍可在「设置 → 关于」里手动查看。
-- **老用户**：升级后同样会弹出（只看本机有没有填过邀请码，不看「默认接口」里是否已经有 Key，因为前端拿不到 Key 的内容，分不清共用 Key 和个人 Key），填入自己的邀请码就会替换掉旧的 Key。等所有人都填过以后，再在 CPA 停用旧的共用 Key。
+- **老用户**：启动时如果「默认接口」里已经存了 `sk-Lsz…` 开头的个人 Key（在设置里手动填的，或弹窗出现之前就存好的），直接算填过邀请码，不再弹（`acceptStoredLszInviteCode`，从 v2.0.45 起；v2.0.44 及以前只看本机标记，这些人每次启动都会被问）。Key 是通过本机 K-brain 读回来只做格式检查，不显示。存的是旧的共用 Key（不是 `sk-Lsz` 开头）或没有 Key 的，照旧会弹，填入自己的邀请码就会替换掉旧的 Key。等所有人都填过以后，再在 CPA 停用旧的共用 Key。
 - **停用某个人**：在 CPA 里停用他的 key 即可，不影响其他人。
 - **改邀请码**：在「设置 → 模型服务 → 默认接口」里改 Key，或清掉本机标记 `lszagent.invite-code-set.v1` 让弹窗重新出现。
-- 代码：[LszInviteCodeDialog.tsx](crates/agent-gui/src/lib/custom/LszInviteCodeDialog.tsx)、`lszProviderSync.ts` 的 `verifyLszInviteCode` / `applyLszInviteCode`、`lszCustomization.ts` 的 `LSZ_INVITE_CODE_PREFIX`。
+- 代码：[LszInviteCodeDialog.tsx](crates/agent-gui/src/lib/custom/LszInviteCodeDialog.tsx)、`lszProviderSync.ts` 的 `verifyLszInviteCode` / `applyLszInviteCode` / `acceptStoredLszInviteCode`、`lszStoredKey.ts`、`lszCustomization.ts` 的 `LSZ_INVITE_CODE_PREFIX`。
 - **私有构建仍可内置 Key**：构建时设置 `VITE_LSZ_API_KEY` 和 `LSZ_BUILTIN_API_KEY`，这时不弹邀请码。不要把带 Key 的安装包公开发布。
 - 更换 Base URL：改 `lszCustomization.ts` 与 `custom.rs` 里的 `BUILTIN_BASE_URL`，或构建时设置 `VITE_LSZ_BASE_URL` / `LSZ_BUILTIN_BASE_URL`。
 
