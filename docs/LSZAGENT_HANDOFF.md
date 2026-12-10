@@ -9,7 +9,7 @@
 
 | 资产项 | 详情 |
 | --- | --- |
-| **软件品牌名称** | `LszAgent`（当前版本 `v2.0.44`，基于上游 LiveAgent `v2.0.41`；版本历史见第 6 节） |
+| **软件品牌名称** | `LszAgent`（当前发布版本 `v2.0.44`，基于上游 LiveAgent `v2.0.41`；`main` 已合并上游 `v2.0.44`，待发 `v2.0.45`；版本历史见第 6 节） |
 | **GitHub 仓库（`origin`）** | https://github.com/lszdevlop/LszAgent （Public 公开仓库，同时作为在线自动更新源，默认分支：`main`） |
 | **上游开源仓库（`upstream`）** | https://github.com/Stack-Cairn/LiveAgent.git |
 | **正式 Release 下载页** | 最新版：https://github.com/lszdevlop/LszAgent/releases/latest （当前 `v2.0.44`） |
@@ -136,8 +136,8 @@ git push origin main
 不动工作树试合并：`git merge-tree --write-tree --name-only main upstream/main`（只输出一个树哈希即无冲突）。
 K-brain 版本变化时，到 Stack-Cairn/K-brain 比较两个 `sourceRevision`，确认没动 `config.json` 结构（见第 5 节第 1 条）。
 
-**GUI 前端测试（`pnpm test:gui`）要逐个文件跑**：有两个文件在我们的定制下会卡住（见第 7 节），整套跑不完。
-做法：在 `crates/agent-gui` 下对 `test/` 里除 `test/backend/` 外的每个 `*.test.mjs` 执行 `timeout 240 node --test <文件>`（可 `xargs -P 3` 并行，约 13 分钟），
+**GUI 前端测试（`pnpm test:gui`）要逐个文件跑**：有两个文件在我们的定制下会卡住（见第 7 节），整套跑不完（2026-12-10 合并上游 v2.0.44 后逐个跑没有再卡住）。
+做法：在 `crates/agent-gui` 下对 `test/` 里除 `test/backend/` 外的每个 `*.test.mjs` 执行 `timeout 240 node --test <文件>`（`xargs -P 2` 并行，约 20 分钟；并行数别再加，也别和 Rust 编译同时跑，小内存机器会被拖死），
 再与上一次的结果比较：**失败的文件集合不变就算通过**；如有新增失败，到上游纯净代码（`git worktree add --detach <目录> upstream/main`）上跑同一文件，判断是上游问题还是我们的定制引起。
 
 ### 4.3 触发编译并发布新版本安装包（含在线自动更新）
@@ -157,7 +157,9 @@ gh release edit v2.0.42 -R lszdevlop/LszAgent --notes-file notes.md
 curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.json | jq -r .version
 ```
 推一个 `v*` 标签会同时触发 **Desktop Release**（约 20 分钟，四个平台）和 **Gateway Docker** 两个工作流。
-服务器上没有 Rust 工具链，改了 `src-tauri` 下的 Rust 代码只能靠这次 CI 编译验证。
+服务器上装了 Rust（rustup），可以本地跑 `cargo test --lib`（在 `crates/agent-gui/src-tauri` 下）。主包 `liveagent` 编译时单个 rustc 要近 3 GB 内存，在小内存机器上要关掉调试信息和增量编译、只开一个任务，并用 cgroup 限内存，超了只杀编译不拖垮机器：
+`systemd-run --scope -E CARGO_PROFILE_DEV_DEBUG=0 -E CARGO_PROFILE_TEST_DEBUG=0 -E CARGO_INCREMENTAL=0 -p MemoryMax=3300M -p MemorySwapMax=0 cargo test --lib -j 1`。
+不要和其他测试同时跑。也可以交给 CI：`ci.yml` 在推送 `main` 和 PR 时会跑 Rust。
 也可在 GitHub 仓库页面进入 **Actions → Desktop Release → Run workflow** 手动输入已有 Tag 触发重编。日常若只推送文档或非发布代码且不想消耗私有仓库 Actions 分钟数，可在提交信息末尾加上 `[skip ci]`。
 
 ---
@@ -194,6 +196,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 | v2.0.42 | 2026-11-30 | LiveAgent v2.0.40 | 邀请码代替内置共用 Key（`sk-Lsz` 开头，先验证再保存）；配置备份不再带密钥；迟到的模型列表不覆盖已改的供应商 |
 | v2.0.43 | 2026-11-30 | LiveAgent v2.0.40 | 邀请码只问全新安装和还在用内置「默认接口」的用户（v2.0.42 会问所有人，也挡住了桌面 E2E）；修 CI 的 import 顺序；调高桌面启动 JS 体积预算 |
 | v2.0.44 | 2026-12-03 | LiveAgent v2.0.41（`596e8274`） | 合并上游 2 个提交，只把 K-brain 升到 0.107.51（`8c75c88b`）：修复带工具调用的回合在回复输出完后被误判 `session history changed in another process`、整轮失败且回复不落盘（K-brain 0.107.45 起引入，v2.0.39～v2.0.43 都受影响）；重新加载后联网搜索来源不再丢失；会话文件新增可选字段 `history_stamp`，旧版本读取时忽略。未动 `config.json` 结构。合并提交 `14de99a9`，无冲突 |
+| v2.0.45（未发布） | — | LiveAgent v2.0.44（`c7035eeb`） | 合并上游 41 个提交（合并提交 `471ce47a`，无冲突）：子会话（模型开子会话、回报父会话）、会话职位与职位调度、子会话审批回到发起端、职位头像图标、K-brain 0.107.54（`acdf3ac7`，`config.json` 只多了一个可选的搜索服务值 `tinyfish`，结构没变）。另含两个本地修复：更新公告不再自己弹出（`8deb5f53`）、已存个人 Key 的老用户不再被问邀请码（`24729189`）。2026-12-10 验证：静态门禁 7 项、定制单测 21 项、WebUI 1033 项、GUI 752 个文件 5183 项（0 失败、14 跳过）、Rust `--lib` 1386 项全部通过；7 个与上游都改过的文件里定制都保留了 |
 
 ## 7. 已知问题
 
