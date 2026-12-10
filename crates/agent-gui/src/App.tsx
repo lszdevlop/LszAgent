@@ -8,6 +8,7 @@ import { Pin } from "@liveagent/ui/components/IconSet";
 import { useConfirmDialog } from "@liveagent/ui/components/ui/confirm-dialog";
 import { Toaster } from "@liveagent/ui/components/ui/toaster";
 import { LocaleContext, t as translate, useLocaleContextValue } from "@liveagent/ui/i18n/index";
+import { publishComposerRoles } from "@liveagent/ui/lib/chat/composerRoles";
 import {
   LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT,
   LSZ_DISABLE_AUTO_UPDATE,
@@ -27,11 +28,13 @@ import {
   kbrainResourceHostCapabilities,
   type ResourceHostCapabilities,
 } from "@liveagent/ui/lib/resourceHost";
+import { publishSettingsSaveState } from "@liveagent/ui/lib/settings/settingsSaveStatus";
 import {
   applyGatewaySettingsSyncPayload,
   buildGatewaySettingsSyncPayload,
   type GatewaySettingsSyncAck,
   type GatewaySettingsSyncPayload,
+  readGatewaySettingsRolesWriter,
   readGatewaySettingsSyncClient,
 } from "@liveagent/ui/lib/settings/sync";
 import { useSettingsOverlay } from "@liveagent/ui/lib/settings/useSettingsOverlay";
@@ -68,6 +71,7 @@ import {
 import { isKBrainBrowserHost } from "./lib/host";
 import { restartKBrainBackend } from "./lib/kbrain/bootstrap";
 import { HistoryMigrationNoticeBanner } from "./lib/kbrain/HistoryMigrationNoticeBanner";
+import { canChooseSessionRole } from "./lib/kbrain/sessionRoles";
 import { syncWorkspaceSkillsOverridesOnce } from "./lib/kbrain/workspaceSkills";
 import { requestPlanning } from "./lib/planning/kbrain";
 import { TimeZoneNoticeBanner } from "./lib/planning/TimeZoneNoticeBanner";
@@ -86,7 +90,7 @@ import {
   THEME_OPTIONS,
   type Theme,
 } from "./lib/settings";
-import { mergeBackendOwnedSettings } from "./lib/settings/backendOwnedMerge";
+import { mergeBackendOwnedSettings, mergeEarlierRoleSave } from "./lib/settings/backendOwnedMerge";
 import { getSettingsErrorMessage, SettingsStorageError } from "./lib/settings/errors";
 import {
   clearRejectedLegacyProviders,
@@ -94,6 +98,7 @@ import {
   rejectedLegacyProviders,
   subscribeRejectedLegacyProviders,
 } from "./lib/settings/legacyProviderImport";
+import { retryKBrainRoleSettings, rolesChanged } from "./lib/settings/roleStorage";
 import {
   loadPersistedSettingsWithDefaults,
   persistSettings,
@@ -557,6 +562,21 @@ export default function App() {
     });
   }, [settings.retryErrorSettings]);
 
+  // Every pane's composer picks roles from this table; a conversation takes one until its
+  // K-brain session exists. rolesRevision is set only when K-brain has session_roles, and
+  // roleDispatch when it also has agent_roles (@ names roles).
+  useEffect(() => {
+    publishComposerRoles({
+      supported: settings.rolesRevision !== undefined,
+      roles: settings.roles,
+      canChoose: canChooseSessionRole,
+      mentionable: settings.roleDispatch === true,
+    });
+  }, [settings.roles, settings.rolesRevision, settings.roleDispatch]);
+
+  // Pages that save from the workbench (the roles page) show the outcome of their change.
+  useEffect(() => publishSettingsSaveState(settingsSaveState), [settingsSaveState]);
+
   // A WebUI update's seq is acknowledged by the snapshot published from the same
   // ordered chains, so an ack never overtakes an earlier update's snapshot: once the
   // WebUI sees seq N it treats every later snapshot as at least that new.
@@ -573,6 +593,24 @@ export default function App() {
       });
   }, []);
 
+  // A failed role read hides roles; opening the settings (where they are edited) reads again,
+  // and the WebUI gets the table with the next snapshot.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    let cancelled = false;
+    void retryKBrainRoleSettings().then((loaded) => {
+      if (cancelled || loaded?.rolesRevision === undefined) return;
+      const merged = mergeBackendOwnedSettings(settingsRef.current, loaded, normalizeSettings);
+      if (!merged) return;
+      settingsRef.current = merged;
+      setSettingsState(merged);
+      queueSettingsSyncAck([]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [queueSettingsSyncAck, settingsOpen]);
+
   const queueSettingsSave = useCallback(
     (
       prev: AppSettings,
@@ -580,6 +618,8 @@ export default function App() {
       fallback: string,
       publishSync: boolean,
       syncAcks: GatewaySettingsSyncAck[] = [],
+      // A WebUI tab's role edits (null: writer unknown); this window's own by default.
+      rolesWriter?: string | null,
     ) => {
       const saveSequence = ++saveSequenceRef.current;
       setSettingsSaveState({ status: "saving" });
@@ -592,7 +632,7 @@ export default function App() {
             // The composer reads enabled skills from K-brain; re-read once the switch is saved.
             notifySkillsDiscoveryUpdated();
           }
-          return persistSettings(prev, next);
+          return persistSettings(prev, next, { rolesWriter });
         })
         .then(async (persistResult) => {
           const publishTarget = normalizeSettings({
@@ -602,20 +642,26 @@ export default function App() {
               : {}),
             ...(persistResult.ssh ? { ssh: persistResult.ssh } : {}),
             ...(persistResult.stt ? { stt: persistResult.stt } : {}),
+            // The WebUI writes its next role edit against the revision published here.
+            ...(persistResult.roles
+              ? { roles: persistResult.roles, rolesRevision: persistResult.rolesRevision }
+              : {}),
           });
-          if (saveSequenceRef.current === saveSequence) {
-            // K-brain rebuilds customProviders on every PATCH (a model pick included).
-            // Only content changes reach React state, so an unchanged write-back keeps
-            // the existing references and does not re-run catalog/model memos.
-            const merged = mergeBackendOwnedSettings(
-              settingsRef.current,
-              persistResult,
-              normalizeSettings,
-            );
-            if (merged) {
-              settingsRef.current = merged;
-              setSettingsState(merged);
-            }
+          // K-brain rebuilds customProviders on every PATCH (a model pick included).
+          // Only content changes reach React state, so an unchanged write-back keeps
+          // the existing references and does not re-run catalog/model memos.
+          const merged =
+            saveSequenceRef.current === saveSequence
+              ? mergeBackendOwnedSettings(settingsRef.current, persistResult, normalizeSettings)
+              : mergeEarlierRoleSave(
+                  settingsRef.current,
+                  persistResult,
+                  next.roles,
+                  normalizeSettings,
+                );
+          if (merged) {
+            settingsRef.current = merged;
+            setSettingsState(merged);
           }
           if (persistResult.conflict) {
             throw new SettingsStorageError(persistResult.conflict);
@@ -623,6 +669,7 @@ export default function App() {
           if (persistResult.providerError) {
             throw persistResult.providerError;
           }
+          if (persistResult.rolesError) throw persistResult.rolesError;
           if (publishSync || syncAcks.length > 0) {
             // Gateway synchronization is a secondary broadcast. Keep it ordered, but do not
             // hold the local config write queue on a slow or temporarily unavailable Gateway.
@@ -634,6 +681,7 @@ export default function App() {
                   console.error("publish gateway settings sync failed", error);
                   setSettingsSaveState({
                     status: "error",
+                    roles: false,
                     message: getSettingsErrorMessage(error, fallback, next.locale, translate),
                   });
                 }
@@ -659,11 +707,14 @@ export default function App() {
                 console.error("publish gateway settings sync ack failed", publishError);
               });
           }
-          if (saveSequenceRef.current === saveSequence) {
+          // A refused role edit is reported even when later saves followed it.
+          const roles = rolesChanged(prev, next);
+          if (saveSequenceRef.current === saveSequence || roles) {
             console.error("persist settings failed", error);
             setSettingsSaveState({
               status: "error",
               message: getSettingsErrorMessage(error, fallback, next.locale, translate),
+              roles,
             });
           }
         });
@@ -762,6 +813,7 @@ export default function App() {
         console.error("reload persisted settings failed", error);
         setSettingsSaveState({
           status: "error",
+          roles: false,
           message: getSettingsErrorMessage(
             error,
             translate("app.settingsReloadFailed", settingsRef.current.locale),
@@ -974,6 +1026,7 @@ export default function App() {
           translate("app.gatewaySettingsSyncFailed", next.locale),
           publicChanged,
           syncAcks,
+          readGatewaySettingsRolesWriter(event.payload),
         );
       },
     );
