@@ -1,10 +1,10 @@
 # LszAgent 源码定制与上游同步说明
 
-为保证后续同步上游仓库（`https://github.com/Stack-Cairn/LiveAgent`）时冲突最小，所有核心业务逻辑、品牌常量、内置供应商密钥与定时拉取逻辑均已抽离至 **3 个独立高内聚模块**，原仓库文件仅做 1～4 行的轻量挂载调用。
+定制逻辑主要位于共享 UI、桌面端和 Rust 的 `custom` 模块。设置页、保存队列和 K-brain 写入路径也有必要的检查，合并上游后请按第 2 节逐项核对。版本状态、测试结果与接手顺序见[交接文档](LSZAGENT_HANDOFF.md)。
 
 ---
 
-## 一、核心独立定制模块（上游永不触碰，升级零冲突）
+## 一、定制模块与职责
 
 1. **`crates/agent-ui/src/lib/custom/lszCustomization.ts`**
    - 全局配置中心（共享 UI、桌面端、WebUI 均可引用）：
@@ -13,7 +13,8 @@
      - `LSZ_DISABLE_AUTO_UPDATE = false`：保留官方在线自动更新、版本公告弹窗及“关于”页检查更新能力（如需彻底禁用仅需改为 `true`）。
      - `LSZ_BUILTIN_PROVIDER`：内置第三方接口配置（默认 `http://142.91.102.27:8317/v1`；源码不带 Key，用户首次启动输入以 `sk-Lsz` 开头的邀请码；私有构建可用 `VITE_LSZ_BASE_URL` / `VITE_LSZ_API_KEY` / `VITE_LSZ_PROVIDER_NAME` 覆盖）。
      - `LSZ_MODEL_SYNC_INTERVAL_MS = 5 * 60 * 1000`：后台定期拉取上游 `/models` 的间隔（默认 5 分钟，同时支持启动后、窗口切回前台、网络恢复时自动增量同步）。
-     - `LSZ_AUTO_SYNC_USER_PROVIDERS = false`：是否对用户自行添加的供应商也执行后台轮询（默认仅轮询内置动态接口，不影响用户自己添加的自定义供应商）。
+     - `LSZ_AUTO_SYNC_USER_PROVIDERS = false`。内置定时同步检查供应商 ID、连接设置及凭据状态。即使用户自建的供应商与内置接口同址，也不自动轮询。
+     - `isLszInviteTarget` 判断目标是否仍是预期的内置接口。`prepareLszProviderUpdate` 在普通保存和配置导入时复核，避免既有邀请码被带到新目标。
 
 2. **`crates/agent-gui/src/lib/custom/lszProviderSync.ts`**
    - **邀请码**：`verifyLszInviteCode` 用邀请码请求 `/models` 验证。`persistLszInvite` 核对本地和后端的连接设置，按顺序只保存 `lsz-builtin`。后端确认前若保存失败，弹窗保留并允许重试。弹窗在 `LszInviteCodeDialog.tsx`，由 `App.tsx` 挂载。
@@ -26,7 +27,7 @@
 
 ---
 
-## 二、原仓库轻量挂载点清单（升级核对表）
+## 二、合并上游后的检查清单
 
 | 功能点 | 挂载文件 | 改动说明 |
 |---|---|---|
@@ -34,9 +35,10 @@
 | 界面文案里的 LiveAgent → LszAgent | `crates/agent-ui/src/i18n/lszBrandText.ts`（新增）+ `hostTranslations.ts` 挂载 | 所有翻译文案（共享词表、功能命名空间、桌面端与 Gateway WebUI 的覆盖表）在进入宿主翻译表时统一替换；**保留**「LiveAgent 浏览器扩展 / browser extension」和数据目录名「LiveAgent 文件夹 / folder」。上游以后新增的文案自动生效，不用改词表 |
 | README 文档 | `README.md`、`README.zh-CN.md` | 标题、介绍、安装包文件名改为 LszAgent，下载链接指向 `lszdevlop/LszAgent` 的 Releases，macOS 说明改为「未签名，首次打开执行 `xattr -cr`」，标题下注明基于上游 LiveAgent。按管理员要求删掉了上游的 QQ 交流群、「核心能力」下的产品宣传图（`product.webp`，图上印着 LiveAgent）、贡献者、Star History、「特别鸣谢」（LINUX DO）和「赞助商」（PackyCode、RightCode、Cubence）六块；**保留** Docker 镜像名和 `MIT © StackCairn` 许可声明（MIT 要求保留）。上游改 README 时合并可能冲突，按「上游内容 + 以上替换」解决。顶部横幅图 `docs/images/banner.webp` 上印着 LiveAgent，已从两份 README 中去掉（图片文件仍在仓库里，上游合并时若又加回来要再删） |
 | 非翻译的界面字面量 | `agent-ui`：`ChatHistorySidebar.tsx`（WebUI 侧边栏品牌）、`AssistantReplyShareDialog.tsx`（分享图署名）<br>`agent-gui`：`useProjectTerminals.tsx`、`useSendChatTurn.ts`（报错文案）、`test/i18n/cjk-literal-allowlist.json`<br>`agent-gateway/web`：`index.html`、`app/constants.ts`、`lib/chatUi.ts`、`pages/{Login,SharedHistory,StatusDashboard}Page.tsx`<br>`src-tauri`：`commands/planning.rs`（日程测试通知标题）、`settings/backup_io.rs`（导出对话框文件类型）、`settings/cherry_import.rs`（导入提示） | 直接把字面量 `LiveAgent` 换成 `LszAgent`，行数不变（其中 `useSendChatTurn.ts`、`StatusDashboardPage.tsx`、`ChatHistorySidebar.tsx` 正卡在行数上限，不能加 import）。**刻意不改**：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、模型目录 URL、诊断包标题（上游测试校验）、CC Switch 里的「LiveAgent」应用类型、日志 |
-
 | 禁用小眼睛查看明文 Key | `crates/agent-ui/src/pages/settings/{ProviderCredentialRow,ProviderModal,ProviderModalView,SttSection}.tsx`<br>`crates/agent-gui/src/agent-ui-adapters/providerSettings.tsx` | 依据 `LSZ_DISABLE_API_KEY_REVEAL` 隐藏眼睛按钮、锁定 `type="password"` 并拦截 `revealStoredProviderApiKey` |
-| 内置接口 & 定期拉取模型 | `crates/agent-gui/src/lib/settings/storage.ts`<br>`crates/agent-gui/src/App.tsx`<br>`crates/agent-gui/src-tauri/src/services/kbrain_backend.rs` | 各挂载 1～2 行调用 `lszProviderSync` 与 `custom::ensure_initial_kbrain_config` |
+| 邀请码验证和保存 | `crates/agent-gui/src/App.tsx`、`crates/agent-gui/src/lib/custom/{LszInviteCodeDialog.tsx,lszProviderSync.ts}` | 保留 `saveInvite` 的串行保存和失败回传。仅当后端确认凭据后才写完成标记。 |
+| 设置页改址和预览 | `crates/agent-ui/src/pages/settings/ProviderModal.tsx`、`crates/agent-gui/src/lib/kbrain/providerSettings.ts` | 自动发现、手动刷新、用量预览和保存均要核对目标或限制凭据复用。合并后同时验证桌面端与 WebUI。 |
+| 内置接口与模型同步 | `crates/agent-gui/src/lib/settings/storage.ts`、`crates/agent-gui/src/App.tsx`、`crates/agent-gui/src-tauri/src/services/kbrain_backend.rs` | 检查初始化、定时同步和 `custom::prepare_kbrain_backend_dir`。当前沿用原接口，已有用户配置不自动换址。 |
 | 更新公告不自动弹出 | `crates/agent-gui/src/App.tsx` | `useReleaseAnnouncementController` 的 `enabled` 前加 `LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT &&`；公告会盖住邀请码弹窗并把它点掉。手动查看（设置 → 关于）不受影响 |
 | 在线自动更新 | `crates/agent-gui/src-tauri/src/{custom.rs,commands/app/update.rs}`<br>`crates/agent-gui/src-tauri/tauri.conf.json`、`tauri.*.release.conf.json`<br>`crates/agent-gui/src/{App.tsx,pages/settings/AboutSection.tsx}` | 复用官方在线更新检测与安装规则，更新源指向公开仓库 `lszdevlop/LszAgent`，内置独立 Minisign 公钥验签并自动发布 `latest.json` |
 | CI 自动构建安装包 | `.github/workflows/desktop-release.yml` | 产物名统一为 `LszAgent-*`，自动签名更新包并上传 `latest.json` 在线更新清单 |
@@ -52,25 +54,22 @@
 git remote add upstream https://github.com/Stack-Cairn/LiveAgent.git
 
 # 2. 拉取上游最新代码并合并（或 rebase）
-git fetch upstream main
+git fetch --no-tags upstream main
 git merge upstream/main
 # 若更习惯线性历史，也可使用：git rebase upstream/main
 
 # 3. 运行本地门禁校验确保升级后无异常
 pnpm install --frozen-lockfile
 pnpm check:ui-boundaries && pnpm typecheck:ui && pnpm typecheck:gui && pnpm lint
-node --test crates/agent-gui/test/custom/lsz-customization.test.mjs
+node --test crates/agent-gui/test/custom/lsz-customization.test.mjs \
+  crates/agent-gui/test/custom/lsz-invite-dialog.test.mjs \
+  crates/agent-gui/test/settings/provider-modal-stored-key-autofetch.test.mjs
 ```
 
 ---
 
-## 四、使用 GitHub Actions 一键编译全平台安装包
+## 四、发版状态与发布入口
 
-1. 将当前仓库推送到你自己的 GitHub **私有仓库**（源码已不带 Key，公开仓库也可以；如果要做内置 Key 的私有版本，在 Settings → Secrets 配置 `VITE_LSZ_API_KEY`、`LSZ_BUILTIN_API_KEY`，且不要公开发布这种安装包）。
-2. 打标签并推送即可自动触发 `.github/workflows/desktop-release.yml` 编译 Windows (`Setup.exe` / `.msi` / `portable.zip`)、macOS (`aarch64` / `x64`)、Linux (`AppImage` / `.deb` / `.rpm`)：
-   ```bash
-   git tag -a v2.0.40 -m "LszAgent v2.0.40"
-   git push origin main
-   git push origin v2.0.40
-   ```
-   > 只推单个标签，**不要用 `git push --tags`**：本地若拉过上游标签（上游有 100 多个 `v*` 标签），会全部推到 origin，每个都会触发一次 Desktop Release 全平台构建并发布。
+2026-12-12 交接时，公开仓库的 `main` 分支包含未发布的修复，暂不发版。常规分支推送不会生成安装包。正式发布使用 [Desktop Release](../.github/workflows/desktop-release.yml)，推送版本标签也会触发 [Gateway Docker](../.github/workflows/gateway-docker.yml)。
+
+获准发版后，按[交接文档第 4.3 节](LSZAGENT_HANDOFF.md)核对新版本号和目标提交，只推送本次版本标签。私有构建如内置凭据，不得公开上传相关安装包。
