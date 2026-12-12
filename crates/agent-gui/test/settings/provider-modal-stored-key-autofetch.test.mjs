@@ -56,7 +56,7 @@ const storedProvider = {
   activeModels: [],
 };
 
-async function open() {
+async function open(initial = storedProvider, onSave = () => {}) {
   calls.length = 0;
   discoveryFailure = null;
   const root = env.createRoot(document.body.appendChild(document.createElement("div")));
@@ -64,8 +64,8 @@ async function open() {
     root.render(
       env.React.createElement(ProviderModal, {
         providerType: "codex",
-        initialData: structuredClone(storedProvider),
-        onSave: () => {},
+        initialData: structuredClone(initial),
+        onSave,
         onClose: () => {},
       }),
     ),
@@ -152,6 +152,36 @@ test("other discovery failures keep their own message", async () => {
     await env.act(async () => vm.setBaseUrl("https://other.example.com/v1"));
     await view.settle();
     assert.equal(vm.fetchError, "model discovery failed (HTTP 502)");
+  } finally {
+    await view.close();
+  }
+});
+
+test("the built-in invite cannot be used to preview or save an edited route", async () => {
+  const custom = env.loadModule("@liveagent/ui/lib/custom/lszCustomization.ts");
+  const builtin = {
+    ...storedProvider,
+    id: custom.LSZ_BUILTIN_PROVIDER.id,
+    baseUrl: custom.LSZ_BUILTIN_PROVIDER.baseUrl,
+    requestFormat: custom.LSZ_BUILTIN_PROVIDER.requestFormat,
+  };
+  let saves = 0;
+  const view = await open(builtin, () => { saves += 1; });
+  try {
+    await view.settle();
+    assert.equal(calls.length, 1);
+    assert.equal(vm.persistedUsageQueryProviderId, null);
+    await env.act(async () => vm.setBaseUrl("https://other.invalid/v1"));
+    await view.settle();
+    await env.act(async () => vm.handleRefresh());
+    await env.act(async () => vm.handleSave());
+    assert.equal(calls.length, 1);
+    assert.equal(saves, 0);
+    assert.equal(vm.fetchError, "settings.lszInviteRouteBlocked");
+    await env.act(async () => vm.setBaseUrl(builtin.baseUrl));
+    await view.settle();
+    assert.equal(calls.length, 2);
+    assert.equal(vm.fetchError, null);
   } finally {
     await view.close();
   }

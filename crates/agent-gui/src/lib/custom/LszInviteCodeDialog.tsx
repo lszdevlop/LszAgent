@@ -20,8 +20,8 @@ import {
   normalizeLszInviteCode,
 } from "@liveagent/ui/lib/custom/lszCustomization";
 import { type FormEvent, useState } from "react";
-import type { AppSettings } from "../settings";
-import { applyLszInviteCode, verifyLszInviteCode } from "./lszProviderSync";
+import type { ProviderModelConfig } from "../settings";
+import { LszInviteTargetError, verifyLszInviteCode } from "./lszProviderSync";
 
 /**
  * LszAgent: asks for the invite code (the user's own CPA key) until one is accepted, on fresh
@@ -30,10 +30,10 @@ import { applyLszInviteCode, verifyLszInviteCode } from "./lszProviderSync";
  */
 export function LszInviteCodeDialog({
   enabled,
-  setSettings,
+  saveInvite,
 }: {
   enabled: boolean;
-  setSettings: (updater: (prev: AppSettings) => AppSettings) => void;
+  saveInvite: (code: string, models: ProviderModelConfig[]) => Promise<void>;
 }) {
   const { t } = useLocale();
   const [hidden, setHidden] = useState(false);
@@ -43,6 +43,7 @@ export function LszInviteCodeDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     const normalized = normalizeLszInviteCode(code);
     if (!normalized) {
       setError(t("lszInvite.empty"));
@@ -54,15 +55,18 @@ export function LszInviteCodeDialog({
     }
     setBusy(true);
     setError("");
+    let verified = false;
     try {
       const models = await verifyLszInviteCode(normalized);
-      setSettings((prev) => applyLszInviteCode(prev, normalized, models));
+      verified = true;
+      await saveInvite(normalized, models);
       markLszInviteCodeSet();
       markLszBuiltinSeeded();
       setCode("");
       setHidden(true);
-    } catch {
-      setError(t("lszInvite.invalid"));
+    } catch (cause) {
+      if (cause instanceof LszInviteTargetError) setError(t("lszInvite.routeChanged"));
+      else setError(t(verified ? "lszInvite.saveFailed" : "lszInvite.invalid"));
     } finally {
       setBusy(false);
     }
@@ -72,7 +76,10 @@ export function LszInviteCodeDialog({
     <Dialog
       open={enabled && !hidden && isLszInvitePending()}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && !busy) setHidden(true);
+        if (!nextOpen && !busy) {
+          setCode("");
+          setHidden(true);
+        }
       }}
     >
       <DialogContent className="max-w-md">
@@ -84,6 +91,7 @@ export function LszInviteCodeDialog({
           <DialogBody className="space-y-2">
             <Input
               autoFocus
+              type="password"
               value={code}
               disabled={busy}
               placeholder={t("lszInvite.placeholder")}
@@ -103,7 +111,10 @@ export function LszInviteCodeDialog({
                 variant="outline"
                 size="sm"
                 disabled={busy}
-                onClick={() => setHidden(true)}
+                onClick={() => {
+                  setCode("");
+                  setHidden(true);
+                }}
               >
                 {t("lszInvite.later")}
               </Button>

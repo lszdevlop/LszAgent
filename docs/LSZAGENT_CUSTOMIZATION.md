@@ -16,7 +16,7 @@
      - `LSZ_AUTO_SYNC_USER_PROVIDERS = false`：是否对用户自行添加的供应商也执行后台轮询（默认仅轮询内置动态接口，不影响用户自己添加的自定义供应商）。
 
 2. **`crates/agent-gui/src/lib/custom/lszProviderSync.ts`**
-   - **邀请码**：`verifyLszInviteCode` 用邀请码请求 `/models` 验证，`applyLszInviteCode` 创建或更新 `lsz-builtin`；弹窗在 `LszInviteCodeDialog.tsx`，由 `App.tsx` 挂载。
+   - **邀请码**：`verifyLszInviteCode` 用邀请码请求 `/models` 验证。`persistLszInvite` 核对本地和后端的连接设置，按顺序只保存 `lsz-builtin`。后端确认前若保存失败，弹窗保留并允许重试。弹窗在 `LszInviteCodeDialog.tsx`，由 `App.tsx` 挂载。
    - **首次启动自动注入内置供应商**（仅当构建时提供了 Key）：不锁定固定默认模型（用户未手动选模型前保持“选择模型”状态，同时满足首次引导 `isAlreadyConfigured` 条件自动跳过新手引导）。
    - **完全兼容用户自行添加供应商**：用户可在“设置 → 模型服务”自由新增、编辑、删除任意供应商。
    - **后台定期同步模型列表**（`useLszPeriodicModelSync`）：定期调用 K-brain 模型发现接口拉取上游最新模型列表，仅在模型列表发生实际增减时无感更新状态；若当前选中的模型被上游下线，自动清空失效选择。

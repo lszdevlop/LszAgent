@@ -25,6 +25,9 @@ export const GUI_TRANSLATION_OVERRIDES: Record<Locale, Record<string, string>> =
     "lszInvite.checking": "正在验证…",
     "lszInvite.later": "稍后",
     "lszInvite.empty": "请先粘贴邀请码。",
+    "lszInvite.routeChanged":
+      "默认接口的连接设置已更改，未绑定邀请码。请先在模型服务中恢复默认接口设置。",
+    "lszInvite.saveFailed": "邀请码已验证，但未能确认保存。请检查本地服务后重试。",
     "lszInvite.malformed": "邀请码格式不对，应以 {prefix} 开头。请检查是否复制完整。",
     "lszInvite.invalid": "邀请码无效，或者暂时连不上服务器。请检查后重试，或联系管理员。",
     "app.loadingStalled": "本地服务长时间没有响应，设置还没有加载完成。",
@@ -418,6 +421,10 @@ export const GUI_TRANSLATION_OVERRIDES: Record<Locale, Record<string, string>> =
     "lszInvite.checking": "Checking…",
     "lszInvite.later": "Later",
     "lszInvite.empty": "Paste the invite code first.",
+    "lszInvite.routeChanged":
+      "The default provider route changed. Restore its connection settings before using an invite code.",
+    "lszInvite.saveFailed":
+      "The code was verified but the save could not be confirmed. Check the local service and retry.",
     "lszInvite.malformed":
       "This does not look like an invite code; it should start with {prefix}. Check that you copied all of it.",
     "lszInvite.invalid":

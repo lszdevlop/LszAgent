@@ -1,4 +1,4 @@
-import type { CodexRequestFormat, ProviderId } from "../settings/types";
+import type { CodexRequestFormat, CustomProvider, ProviderId } from "../settings/types";
 
 /**
  * Centralized customization config for LszAgent.
@@ -105,25 +105,51 @@ export const LSZ_BUILTIN_PROVIDER = {
 
 const BUILTIN_SEEDED_STORAGE_KEY = "lszagent.builtin-provider-seeded.v1";
 const USER_SELECTED_MODEL_STORAGE_KEY = "lszagent.user-selected-model.v1";
-const INVITE_CODE_SET_STORAGE_KEY = "lszagent.invite-code-set.v1";
+// v1 was written optimistically, even when the backend rejected the change.
+const INVITE_CODE_SET_STORAGE_KEY = "lszagent.invite-code-set.v2";
 
-function normalizeUrl(url: string): string {
-  return url.trim().replace(/\/+$/, "").toLowerCase();
+type LszRoute = Pick<CustomProvider, "id" | "baseUrl"> & Partial<CustomProvider>;
+
+/** A verified invite belongs to a single route. Never inherit alternate targets. */
+export function isLszInviteTarget(provider: LszRoute): boolean {
+  return (
+    provider.id === LSZ_BUILTIN_PROVIDER.id &&
+    provider.baseUrl?.trim().replace(/\/+$/, "") ===
+      LSZ_BUILTIN_PROVIDER.baseUrl.replace(/\/+$/, "") &&
+    provider.type === LSZ_BUILTIN_PROVIDER.type &&
+    provider.requestFormat === LSZ_BUILTIN_PROVIDER.requestFormat &&
+    !provider.isFullUrl &&
+    !provider.modelsUrl?.trim() &&
+    !provider.customHeaders?.length &&
+    !provider.useSystemProxy &&
+    !provider.usageQuery?.enabled &&
+    !provider.usageQuery?.baseUrl?.trim()
+  );
 }
 
-export function shouldAutoSyncProviderModels(provider: {
-  id: string;
-  baseUrl: string;
-  apiKey?: string;
-  apiKeyConfigured?: boolean;
-}): boolean {
+/** Called by the ordinary settings writer, including profile imports. */
+export function prepareLszProviderUpdate(
+  previous: CustomProvider | undefined,
+  provider: CustomProvider,
+): CustomProvider {
+  if (provider.id !== LSZ_BUILTIN_PROVIDER.id) return provider;
+  const key = provider.apiKey.trim();
+  const carriesSavedInvite =
+    previous?.apiKeyConfigured &&
+    isLszInviteTarget(previous) &&
+    provider.apiKeyConfigured !== false &&
+    !key;
+  if (!isLszInviteTarget(provider) && (isLszInviteCodeWellFormed(key) || carriesSavedInvite)) {
+    throw new Error("Clear the saved invite before changing the default provider route");
+  }
+  return provider;
+}
+
+export function shouldAutoSyncProviderModels(provider: LszRoute): boolean {
   const hasKey = provider.apiKeyConfigured === true || Boolean(provider.apiKey?.trim());
   if (!provider.baseUrl.trim() || !hasKey) return false;
-  if (LSZ_AUTO_SYNC_USER_PROVIDERS) return true;
-  return (
-    provider.id === LSZ_BUILTIN_PROVIDER.id ||
-    normalizeUrl(provider.baseUrl) === normalizeUrl(LSZ_BUILTIN_PROVIDER.baseUrl)
-  );
+  if (provider.id === LSZ_BUILTIN_PROVIDER.id) return isLszInviteTarget(provider);
+  return LSZ_AUTO_SYNC_USER_PROVIDERS;
 }
 
 export function readLszBuiltinSeeded(): boolean {
@@ -194,9 +220,19 @@ let invitePending = false;
  * either has no provider at all (a fresh install) or still uses the built-in provider (an
  * upgrade from the shared key). Profiles that only use their own providers are left alone.
  */
-export function decideLszInvitePending(providerIds: readonly string[]): boolean {
+export function decideLszInvitePending(
+  providerIds: readonly string[],
+  hasStoredCredential = false,
+): boolean {
+  // localStorage outlives profile resets and failed saves.
+  if (!hasStoredCredential || !providerIds.includes(LSZ_BUILTIN_PROVIDER.id)) {
+    try {
+      globalThis.localStorage?.removeItem(INVITE_CODE_SET_STORAGE_KEY);
+    } catch {}
+  }
   invitePending =
-    !readLszInviteCodeSet() &&
+    !LSZ_BUILTIN_PROVIDER.apiKey &&
+    (!hasStoredCredential || !readLszInviteCodeSet()) &&
     (providerIds.length === 0 || providerIds.includes(LSZ_BUILTIN_PROVIDER.id));
   return invitePending;
 }

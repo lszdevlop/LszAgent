@@ -19,7 +19,12 @@ import {
 } from "@liveagent/app/lib/settings";
 import { useConfirmDialog } from "@liveagent/ui/components/ui/confirm-dialog";
 import { useLocale } from "@liveagent/ui/i18n/index";
-import { LSZ_DISABLE_API_KEY_REVEAL } from "@liveagent/ui/lib/custom/lszCustomization";
+import {
+  isLszInviteCodeWellFormed,
+  isLszInviteTarget,
+  LSZ_BUILTIN_PROVIDER,
+  LSZ_DISABLE_API_KEY_REVEAL,
+} from "@liveagent/ui/lib/custom/lszCustomization";
 import { loadThinkingLiveSupplement } from "@liveagent/ui/lib/models/thinkingLive";
 import {
   applyCliIdentity,
@@ -311,6 +316,22 @@ function useProviderModalController({
     apiKeyIsStoredValue &&
     Boolean(initialData?.id) &&
     initialData?.apiKeyConfigured === true;
+  // This editor discovers models before Save. A stored invite must never be
+  // reused to preview a different destination, including through the WebUI.
+  const inviteRouteBlocked =
+    initialData?.id === LSZ_BUILTIN_PROVIDER.id &&
+    (apiKeyIsStoredValue || isLszInviteCodeWellFormed(apiKeyForRequest)) &&
+    !isLszInviteTarget({
+      id: initialData.id,
+      type: providerType,
+      requestFormat,
+      baseUrl,
+      isFullUrl,
+      modelsUrl,
+      useSystemProxy,
+      customHeaders: effectiveCustomHeaders,
+      usageQuery,
+    });
   const storedAddressChangedRef = useRef(false);
   storedAddressChangedRef.current =
     canReuseStoredApiKey &&
@@ -364,7 +385,11 @@ function useProviderModalController({
     revealedApiKey,
     showApiKey,
   ]);
-  const persistedUsageQueryProviderId = getPersistedUsageQueryProviderId(initialData);
+  // Usage previews can fall back to the saved key even after editing its draft.
+  const persistedUsageQueryProviderId =
+    initialData?.id === LSZ_BUILTIN_PROVIDER.id && initialData.apiKeyConfigured
+      ? null
+      : getPersistedUsageQueryProviderId(initialData);
   const { confirm: requestConfirm, dialog: confirmDialog } = useConfirmDialog();
   const [usageQueryTest, setUsageQueryTest] = useState<{
     status: "idle" | "running" | "success" | "error";
@@ -425,6 +450,10 @@ function useProviderModalController({
 
   const doFetch = useCallback(
     async (url: string, key: string) => {
+      if (inviteRouteBlocked) {
+        setFetchError(translateRef.current("settings.lszInviteRouteBlocked"));
+        return;
+      }
       const generation = ++modelFetchGeneration.current;
       setFetchingModels(true);
       setFetchError(null);
@@ -471,6 +500,7 @@ function useProviderModalController({
     [
       effectiveCustomHeaders,
       initialData?.id,
+      inviteRouteBlocked,
       isFullUrl,
       modelsUrl,
       providerType,
@@ -838,6 +868,11 @@ function useProviderModalController({
   }
   async function handleSave() {
     if (!name.trim()) return;
+    if (inviteRouteBlocked) {
+      setActivePanel("general");
+      setFetchError(t("settings.lszInviteRouteBlocked"));
+      return;
+    }
     if (!isAcceptedProviderBaseUrl(baseUrl)) {
       // K-brain would reject the whole save; keep the dialog open with the reason instead.
       setBaseUrlValidationSubmitted(true);

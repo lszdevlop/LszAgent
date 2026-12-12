@@ -1,3 +1,4 @@
+import { prepareLszProviderUpdate } from "@liveagent/ui/lib/custom/lszCustomization";
 import { findCatalogModelAcrossProviders } from "@liveagent/ui/lib/models/modelCatalog";
 import {
   resolveKBrainProviderType,
@@ -96,7 +97,8 @@ function settingsUpdateFromProviders(
 ): KBrainSettingsUpdate {
   const previousById = new Map(previousProviders.map((provider) => [provider.id, provider]));
   const withInputModalities = resolvePushedInputModalities(providersInput);
-  const providers = providersInput.map((provider) => {
+  const providers = providersInput.map((input) => {
+    const provider = prepareLszProviderUpdate(previousById.get(input.id), input);
     // nativeWebSearchSupported is K-brain's read-only answer; it is not a setting.
     const {
       apiKey,

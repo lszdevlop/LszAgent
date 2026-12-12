@@ -65,6 +65,7 @@ import { WindowsTitleBar } from "./components/WindowsTitleBar";
 import { useAppUpdateController } from "./lib/appUpdates";
 import { LszInviteCodeDialog } from "./lib/custom/LszInviteCodeDialog";
 import {
+  persistLszInvite,
   recordLszModelSelectionChange,
   useLszPeriodicModelSync,
 } from "./lib/custom/lszProviderSync";
@@ -82,6 +83,7 @@ import {
   getDefaultSettings,
   getNextTheme,
   normalizeSettings,
+  type ProviderModelConfig,
   refreshCatalogDerivedModelLimits,
   resolveEffectiveTheme,
   resolveWorkspaceProjects,
@@ -610,6 +612,24 @@ export default function App() {
       cancelled = true;
     };
   }, [queueSettingsSyncAck, settingsOpen]);
+
+  // Keep the invite write ordered with normal saves. Only publish confirmed,
+  // redacted settings, and propagate a failure to the dialog for retry.
+  const saveInvite = useCallback(
+    (code: string, models: ProviderModelConfig[]) => {
+      const task = saveChainRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          const next = await persistLszInvite(settingsRef, code, models);
+          settingsRef.current = next;
+          setSettingsState(next);
+          queueSettingsSyncAck([]);
+        });
+      saveChainRef.current = task;
+      return task;
+    },
+    [queueSettingsSyncAck],
+  );
 
   const queueSettingsSave = useCallback(
     (
@@ -1179,7 +1199,7 @@ export default function App() {
           </button>
         )}
         <ReleaseAnnouncementDialog controller={releaseAnnouncement} />
-        <LszInviteCodeDialog enabled={settingsReady} setSettings={setSettings} />
+        <LszInviteCodeDialog enabled={settingsReady} saveInvite={saveInvite} />
         <DiagnosticsExportHost settings={settings} />
         {restartConfirmDialog}
       </AppChrome>

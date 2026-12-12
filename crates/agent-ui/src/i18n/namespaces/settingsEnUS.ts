@@ -1054,6 +1054,8 @@ export const SETTINGS_EN_US = {
   "settings.localGatewayError.supervisorFailed": "Local gateway supervisor task failed.",
   "settings.localGatewayError.desktopExecutable": "Unable to locate desktop executable.",
   "settings.localGatewayError.desktopDirectory": "Unable to locate desktop directory.",
+  "settings.lszInviteRouteBlocked":
+    "Clear the saved invite code before changing the default endpoint, protocol, headers, proxy or usage query.",
   "settings.providerModelsNeedApiKey":
     "The address changed. Enter the API key again to fetch the model list automatically.",
   "shortcuts.inAppDesc":

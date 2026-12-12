@@ -1016,6 +1016,8 @@ export const SETTINGS_ZH_CN = {
   "settings.localGatewayError.supervisorFailed": "本地 Gateway 监管任务异常退出。",
   "settings.localGatewayError.desktopExecutable": "无法定位桌面端程序。",
   "settings.localGatewayError.desktopDirectory": "无法定位桌面端程序目录。",
+  "settings.lszInviteRouteBlocked":
+    "更改默认接口的地址、协议、请求头、代理或用量查询前，请先清除已保存的邀请码。",
   "settings.providerModelsNeedApiKey": "地址已修改，需要重新填写 API Key 才能自动获取模型列表。",
   "shortcuts.inAppDesc":
     "在 LiveAgent 窗口获得焦点时生效。点击快捷键后按下新的组合键即可修改，Esc 取消。不含 Ctrl 或 ⌘ 的快捷键在输入框中打字时不会触发。",
