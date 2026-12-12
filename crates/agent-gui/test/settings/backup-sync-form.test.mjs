@@ -36,6 +36,17 @@ test("preset detection matches on host, not substring", () => {
   assert.equal(form.detectPreset("not a url"), "custom");
 });
 
+test("shipped WebDAV presets use HTTPS", () => {
+  assert.equal(
+    form.SYNC_PRESETS.find(({ id }) => id === "synology").url,
+    "https://nas-ip:5006/",
+  );
+  assert.equal(
+    form.SYNC_PRESETS.every(({ url }) => url.startsWith("https://")),
+    true,
+  );
+});
+
 test("the form starts with an empty password and is clean right after loading", () => {
   const view = makeView({ autoSync: true, lastSyncAt: 1_700_000_000_000 });
   const loaded = form.formFromView(view);

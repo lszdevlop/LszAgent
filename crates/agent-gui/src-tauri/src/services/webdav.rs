@@ -36,9 +36,31 @@ const PATH_SEGMENT_ESCAPE: &AsciiSet = &CONTROLS
 
 #[derive(Debug, Clone)]
 pub struct WebdavCredentials {
-    pub base_url: String,
-    pub username: String,
-    pub password: String,
+    base_url: String,
+    username: String,
+    password: String,
+}
+
+impl WebdavCredentials {
+    /// WebDAV 凭据和备份正文只能经 TLS 发送。
+    ///
+    /// 字段保持私有，让所有传输调用方都必须经过这道校验；不保留 HTTP 例外，
+    /// 因为当前备份格式本身没有独立的认证加密层可在明文传输上兜底。
+    pub fn new(base_url: String, username: String, password: String) -> Result<Self, String> {
+        let url = reqwest::Url::parse(&base_url)
+            .map_err(|_| "WebDAV 服务器地址无效，请填写完整的 HTTPS 地址".to_string())?;
+        if url.scheme() != "https" {
+            return Err(
+                "WebDAV 服务器地址必须使用 HTTPS，以保护用户名、密码和备份内容"
+                    .to_string(),
+            );
+        }
+        Ok(Self {
+            base_url,
+            username,
+            password,
+        })
+    }
 }
 
 fn method_propfind() -> Method {
@@ -348,6 +370,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn credentials_reject_cleartext_and_non_http_transports() {
+        for url in [
+            "http://dav.example.com/dav/",
+            "HTTP://dav.example.com/dav/",
+            "http://127.0.0.1:5005/",
+            "ftp://dav.example.com/dav/",
+        ] {
+            let error = WebdavCredentials::new(
+                url.to_string(),
+                "alice".to_string(),
+                "secret".to_string(),
+            )
+            .expect_err("non-HTTPS WebDAV credentials must be rejected");
+            assert!(error.contains("HTTPS"), "{url}: {error}");
+        }
+    }
+
+    #[test]
+    fn credentials_accept_https_without_rewriting_it() {
+        let url = "https://dav.example.com:5006/root/path/";
+        let creds = WebdavCredentials::new(
+            url.to_string(),
+            "alice".to_string(),
+            "secret".to_string(),
+        )
+        .expect("HTTPS WebDAV credentials must be accepted");
+
+        assert_eq!(creds.base_url, url);
+        assert_eq!(creds.username, "alice");
+        assert_eq!(creds.password, "secret");
+    }
+
+    #[test]
     fn join_url_trims_and_skips_empty_segments() {
         assert_eq!(
             join_url("https://example.com/dav/", &["liveagent", "v1"]),
@@ -516,11 +571,12 @@ mod tests {
             return;
         };
 
-        let creds = WebdavCredentials {
+        let creds = WebdavCredentials::new(
             base_url,
             username,
             password,
-        };
+        )
+        .expect("WebDAV 实机测试地址必须使用 HTTPS");
 
         // ① 测试连接成功（AC6 正向）
         test_connection(&creds)
@@ -529,10 +585,12 @@ mod tests {
         eprintln!("① test_connection: ok");
 
         // ② 错误密码走到坚果云特判文案（AC6 反向 + 错误映射）
-        let bad = WebdavCredentials {
-            password: "definitely-not-the-password".to_string(),
-            ..creds.clone()
-        };
+        let bad = WebdavCredentials::new(
+            creds.base_url.clone(),
+            creds.username.clone(),
+            "definitely-not-the-password".to_string(),
+        )
+        .expect("已校验的 HTTPS 地址应继续有效");
         let err = test_connection(&bad).await.expect_err("错误密码应认证失败");
         assert!(err.contains("认证失败"), "{err}");
         assert!(
