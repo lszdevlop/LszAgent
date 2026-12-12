@@ -1,11 +1,11 @@
 # LszAgent 项目完整交接文档（Handoff Guide）
 
 > [!IMPORTANT]
-> **2026-12-12 交接状态**　[主分支修复 d46f02b6](https://github.com/lszdevlop/LszAgent/commit/d46f02b6b07105a7742b76e79b14d018f5b83a75) 已推送，**暂不发版**。最近的[正式版 v2.0.45](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.45) 基于 LiveAgent v2.0.44，安装包不包含这批修复。没有创建新标签或 Release。下文的发布步骤仅供以后获准发版时使用。
+> **2026-12-12 交接状态**　[v2.0.46](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.46) 已发布（标签指向代码提交 [d46f02b6](https://github.com/lszdevlop/LszAgent/commit/d46f02b6b07105a7742b76e79b14d018f5b83a75)，基于 LiveAgent v2.0.44），包含邀请码修复 L01、L05。Desktop Release、Gateway Docker 均成功，`latest.json` 已指向 2.0.46。
 
 ## 当前进度与接手顺序
 
-1. 先核对当前工作区、`origin/main` 和上述修复提交的关系。交接时原工作区仍在 `817f7085`，本次验证在独立副本完成。若当前分支已包含 `d46f02b6`，无需再应用旧补丁。
+1. 先核对当前工作区和 `origin/main` 的关系。`d46f02b6` 已在 `main` 上并已随 v2.0.46 发布，无需再应用旧补丁。
 2. 保留第 1 节的默认 Base URL。L02 的 HTTPS 切换已撤回，未加入自动迁移或代理配置。明文传输风险仍在。本轮回归仅使用临时测试凭据。
 3. 继续维护时先看[定制说明](LSZAGENT_CUSTOMIZATION.md)和第 4.1 节。若合并上游，重点检查共享设置页、桌面端保存队列和 K-brain 配置写入，防止连接设置在验证与保存之间发生变化。
 
@@ -25,7 +25,7 @@
 
 | 资产项 | 详情 |
 | --- | --- |
-| **软件品牌名称** | `LszAgent`（已发布版本 `v2.0.45`，基于上游 LiveAgent `v2.0.44`。版本历史见第 6 节） |
+| **软件品牌名称** | `LszAgent`（已发布版本 `v2.0.46`，基于上游 LiveAgent `v2.0.44`。版本历史见第 6 节） |
 | **GitHub 仓库（`origin`）** | https://github.com/lszdevlop/LszAgent （Public 公开仓库，同时作为在线自动更新源，默认分支：`main`） |
 | **上游开源仓库（`upstream`）** | https://github.com/Stack-Cairn/LiveAgent.git |
 | **正式 Release 下载页** | [查看最新正式版](https://github.com/lszdevlop/LszAgent/releases/latest) |
@@ -45,20 +45,20 @@
 
 ---
 
-## 2. 已交付安装包清单（v2.0.45）
+## 2. 已交付安装包清单（v2.0.46）
 
-正式版全平台安装包托管在 https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.45 （由 Desktop Release 工作流构建上传，另附在线更新用的 `latest.json` 和 `.app.tar.gz` 更新包）。下载地址规律：`https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/<文件名>`，换版本只改两处版本号。
+正式版全平台安装包托管在 https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.46 （由 Desktop Release 工作流构建上传，另附在线更新用的 `latest.json` 和 `.app.tar.gz` 更新包）。下载地址规律：`https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/<文件名>`，换版本只改两处版本号。
 
 | 平台 | 产物文件 | 体积（约） | 使用备注 |
 | --- | --- | --- | --- |
-| **Windows x64** | [LszAgent-v2.0.45-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-Windows-x64-Setup.exe) | 83.2 MB | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
-| **Windows x64** | [LszAgent-v2.0.45-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-Windows-x64.msi) | 98.6 MB | 企业部署 MSI 安装包 |
-| **Windows x64** | [LszAgent-v2.0.45-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-Windows-x64-portable.zip) | 98.4 MB | 免安装便携压缩包 |
-| **macOS (Apple Silicon)** | [LszAgent-v2.0.45-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-macOS-aarch64.dmg) | 150.8 MB | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
-| **macOS (Intel)** | [LszAgent-v2.0.45-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-macOS-x64.dmg) | 153.2 MB | 同上 |
-| **Linux x64** | [LszAgent-v2.0.45-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-Linux-x86_64.AppImage) | 175.8 MB | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
-| **Linux x64** | [LszAgent-v2.0.45-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-Linux-x86_64.deb) | 107.0 MB | Debian / Ubuntu 原生包 |
-| **Linux x64** | [LszAgent-v2.0.45-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.45/LszAgent-v2.0.45-Linux-x86_64.rpm) | 107.0 MB | RHEL / Fedora / Rocky 原生包 |
+| **Windows x64** | [LszAgent-v2.0.46-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Windows-x64-Setup.exe) | 83.2 MB | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
+| **Windows x64** | [LszAgent-v2.0.46-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Windows-x64.msi) | 98.6 MB | 企业部署 MSI 安装包 |
+| **Windows x64** | [LszAgent-v2.0.46-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Windows-x64-portable.zip) | 98.4 MB | 免安装便携压缩包 |
+| **macOS (Apple Silicon)** | [LszAgent-v2.0.46-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-macOS-aarch64.dmg) | 150.8 MB | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
+| **macOS (Intel)** | [LszAgent-v2.0.46-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-macOS-x64.dmg) | 153.2 MB | 同上 |
+| **Linux x64** | [LszAgent-v2.0.46-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Linux-x86_64.AppImage) | 175.8 MB | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
+| **Linux x64** | [LszAgent-v2.0.46-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Linux-x86_64.deb) | 107.0 MB | Debian / Ubuntu 原生包 |
+| **Linux x64** | [LszAgent-v2.0.46-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Linux-x86_64.rpm) | 107.0 MB | RHEL / Fedora / Rocky 原生包 |
 
 ---
 
@@ -161,7 +161,7 @@ K-brain 版本变化时，到 Stack-Cairn/K-brain 比较两个 `sourceRevision`�
 
 ### 4.3 触发编译并发布新版本安装包（含在线自动更新）
 
-> 当前暂不发版。以下仅供以后获准发布时参考。先确认 HEAD 是目标提交，核对新的版本号和上游基线，再将 `VERSION` 和 `UPSTREAM_VERSION` 设为对应的带 `v` 版本号。不要批量推送上游标签。
+> 先确认 HEAD 是目标提交，核对新的版本号和上游基线，再将 `VERSION` 和 `UPSTREAM_VERSION` 设为对应的带 `v` 版本号。不要批量推送上游标签。
 
 **版本号规则（2026-11-30 起）**：LszAgent 独立编号，每次发版在上一个 LszAgent 版本上递增补丁号（v2.0.40 → v2.0.41 → v2.0.42…），不再跟上游版本号对齐；在 GitHub Release 说明开头写明「基于上游 LiveAgent vX.Y.Z」。不能用四段号（如 `2.0.40.1`，发版脚本只认 `X.Y.Z` 语义化版本）；不要用带 `-` 的预发布后缀（如 `2.0.40-lsz.1`，比 `2.0.40` 还小且会被稳定通道过滤，客户端收不到更新）；`+N` 构建号未验证（文件名带 `+`），不用。
 
@@ -219,6 +219,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 | v2.0.43 | 2026-11-30 | LiveAgent v2.0.40 | 邀请码只问全新安装和还在用内置「默认接口」的用户（v2.0.42 会问所有人，也挡住了桌面 E2E）；修 CI 的 import 顺序；调高桌面启动 JS 体积预算 |
 | v2.0.44 | 2026-12-03 | LiveAgent v2.0.41（`596e8274`） | 合并上游 2 个提交，只把 K-brain 升到 0.107.51（`8c75c88b`）：修复带工具调用的回合在回复输出完后被误判 `session history changed in another process`、整轮失败且回复不落盘（K-brain 0.107.45 起引入，v2.0.39～v2.0.43 都受影响）；重新加载后联网搜索来源不再丢失；会话文件新增可选字段 `history_stamp`，旧版本读取时忽略。未动 `config.json` 结构。合并提交 `14de99a9`，无冲突 |
 | v2.0.45 | 2026-12-10 | LiveAgent v2.0.44（`c7035eeb`） | 合并上游 41 个提交（合并提交 `471ce47a`，无冲突）：子会话（模型开子会话、回报父会话）、会话职位与职位调度、子会话审批回到发起端、职位头像图标、K-brain 0.107.54（`acdf3ac7`，`config.json` 只多了一个可选的搜索服务值 `tinyfish`，结构没变）。另含两个本地修复：更新公告不再自己弹出（`8deb5f53`）、已存个人 Key 的老用户不再被问邀请码（`24729189`）。2026-12-10 验证：静态门禁 7 项、定制单测 21 项、WebUI 1033 项、GUI 752 个文件 5183 项（0 失败、14 跳过）、Rust `--lib` 1386 项全部通过；7 个与上游都改过的文件里定制都保留了。同时修好 Gateway 的 3 个 Go 测试（`9b749d57`）：11-30 把网页标题改成 LszAgent Gateway 后它们一直在查旧标题，CI 的 Gateway 项从那时起每次都失败，这次起 CI 全绿 |
+| v2.0.46 | 2026-12-12 | LiveAgent v2.0.44（`c7035eeb`） | 代码审查第一批修复（`d46f02b6`）：L01 邀请码只发给「默认接口」原地址，地址、请求头、代理或用量查询被改过时拒绝使用并提示恢复；L05 后端确认保存后才标记邀请码已设置，失败可重试；邀请码输入框改密码样式。邀请码标记升到 v2，老用户靠已保存的 Key 自动识别。L02（改 HTTPS）撤回。CI #15、Desktop E2E #26 通过 |
 
 ## 7. 已知问题
 
