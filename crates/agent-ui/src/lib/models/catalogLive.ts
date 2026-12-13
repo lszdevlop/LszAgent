@@ -28,7 +28,7 @@ import {
 export const CATALOG_LIVE_SCHEMA_VERSION = 1;
 
 export const CATALOG_LIVE_DEFAULT_URL =
-  "https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/data/model-catalog/model-catalog.v1.json";
+  "https://raw.githubusercontent.com/lszdevlop/LszAgent/data/model-catalog/model-catalog.v1.json";
 
 /** Gateway 代理（同源、无需鉴权）：国内部署可经 Gateway 的出站代理回源。 */
 export const CATALOG_LIVE_GATEWAY_PATH = "/api/public/model-catalog";

@@ -17,10 +17,10 @@ test("catalog hit: levels/alwaysOn come straight from the generated data", () =>
     alwaysOn: false,
     fromCatalog: true,
   });
-  // gpt-5: minimal..high, no off in upstream ladder → always on.
-  const gpt5 = resolveModelThinking("codex", "gpt-5");
-  assert.deepEqual(gpt5.levels, ["minimal", "low", "medium", "high"]);
-  assert.equal(gpt5.alwaysOn, true);
+  // gemini-2.5-pro: minimal..high, no off in upstream ladder → always on.
+  const gemini = resolveModelThinking("gemini", "gemini-2.5-pro");
+  assert.deepEqual(gemini.levels, ["minimal", "low", "medium", "high"]);
+  assert.equal(gemini.alwaysOn, true);
   // gpt-5.2: effort "none" folds into off.
   const gpt52 = resolveModelThinking("codex", "gpt-5.2");
   assert.equal(gpt52.alwaysOn, false);

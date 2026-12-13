@@ -3,6 +3,10 @@
 > [!IMPORTANT]
 > **2026-12-12 交接状态**　[v2.0.46](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.46) 已发布（标签指向代码提交 [d46f02b6](https://github.com/lszdevlop/LszAgent/commit/d46f02b6b07105a7742b76e79b14d018f5b83a75)，基于 LiveAgent v2.0.44），包含邀请码修复 L01、L05。Desktop Release、Gateway Docker 均成功，`latest.json` 已指向 2.0.46。
 
+## 模型目录维护（2026-12-13）
+
+本次只修复自动刷新，不发布安装包。新构建的桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分支，已安装的 v2.0.46 仍使用原地址。客户端保留自定义来源、缓存和内置快照。排查刷新时同时检查 Publish Model Catalog 与 Update Model Catalog 的生成步骤。
+
 ## 当前进度与接手顺序
 
 1. 先核对当前工作区和 `origin/main` 的关系。`d46f02b6` 已在 `main` 上并已随 v2.0.46 发布，无需再应用旧补丁。
@@ -226,7 +230,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 1. v2.0.39 交接时曾记录 47 个 GUI 测试失败。本修复分支已经消除后台同步对设置 UI 的依赖，存储套件 24 项及本次所选其他前端回归均通过。2026-11-30 在 Linux 上重跑：前端 4910 项 0 失败（先前 6 项失败是测试期望没跟着定制改，已更新：3 项预置「内置供应商已初始化」标记，3 项改为期望 LszAgent 文字）。Rust `--lib` 1371 项全部通过（编译前要在 `src-tauri/binaries/` 放 `k-brain`、`k-brain-computer`、`liveagent-gateway` 三个空占位文件）。
 2. **CUA 自我保护的提示文字仍写「允许操作 LiveAgent 自身」**（`crates/agent-gui/src/lib/tools/cuaSelfGuard.ts`，发给模型的提示），设置页的同一开关已显示为「允许操作 LszAgent 自身」。只是文字不一致：该保护按进程号/窗口编号识别自身，与名称无关。
 3. **旧版凭据与传输**　历史版本的共用凭据需在服务端管理。当前客户端仍保留原 HTTP 地址，传输内容可能被读取。L02 已暂缓，后续若重新评估，应先验证真实入口的证书和兼容性，再决定是否迁移。
-4. 刻意没改名的地方（改了可能影响功能或上游测试）：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、模型目录 URL、诊断包标题、日志、CC Switch 里叫「LiveAgent」的应用类型。
+4. 刻意没改名的地方（改了可能影响功能或上游测试）：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、诊断包标题、日志、CC Switch 里叫「LiveAgent」的应用类型。
 
 ## 2026-11-30 代码审查修复交接
 

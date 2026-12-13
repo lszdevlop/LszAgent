@@ -131,6 +131,15 @@ test("generator renders the checked-in snapshot from the sections it publishes",
 // 校验（§7.2 六项 + 形状）
 // ---------------------------------------------------------------------------
 
+test("Xiaomi accepts the three current models but rejects a partial pair", () => {
+  const { catalogLive } = freshModules();
+  const sample = (n) => makeDocument((sections) => {
+    sections.xiaomi = sections.xiaomi.slice(0, n);
+  });
+  assert.equal(catalogLive.parseRuntimeCatalog(sample(3)).ok, true);
+  assert.equal(catalogLive.parseRuntimeCatalog(sample(2)).reason, "section-minimum");
+});
+
 test("parseRuntimeCatalog rejects each invalid document as a whole", () => {
   const { catalogLive } = freshModules();
   const cases = [

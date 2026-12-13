@@ -13,7 +13,7 @@ const DefaultMaxMessageBytes = 64 * 1024 * 1024
 
 // DefaultModelCatalogURL is the runtime model catalog published by
 // .github/workflows/publish-model-catalog.yml.
-const DefaultModelCatalogURL = "https://raw.githubusercontent.com/Stack-Cairn/LiveAgent/data/model-catalog/model-catalog.v1.json"
+const DefaultModelCatalogURL = "https://raw.githubusercontent.com/lszdevlop/LszAgent/data/model-catalog/model-catalog.v1.json"
 
 // 三条 v2 链路并发连接上限的默认值；浏览器/终端按"每 Agent 数个会话"的
 // 使用形态放大（100 Agent × 若干浏览器页签/终端页）。

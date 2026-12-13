@@ -180,15 +180,15 @@ test("review: chat model options follow a live catalog that only changes modalit
     "src/lib/settings/index.ts",
   );
   const { useChatModelSelection } = loadModule("src/pages/chat/runtime/useChatModelSelection.ts");
-  // gpt-4 在内置快照里是纯文本；运行期目录只把模态改成 text+image，限额不变。
+  // gpt-4.1 在快照中支持图片，运行期目录改为纯文本，限额不变。
   const settings = normalizeSettings({
     customProviders: [
       { id: "p", type: "codex", name: "relay", apiKey: "", baseUrl: "",
-        models: ["gpt-4"], activeModels: ["gpt-4"] },
+        models: ["gpt-4.1"], activeModels: ["gpt-4.1"] },
     ],
-    selectedModel: { customProviderId: "p", model: "gpt-4" },
+    selectedModel: { customProviderId: "p", model: "gpt-4.1" },
   });
-  const selection = { customProviderId: "p", model: "gpt-4" };
+  const selection = { customProviderId: "p", model: "gpt-4.1" };
   const cache = { current: new Map([["one", { selectedModel: selection, isSending: false, errorMessage: null }]]) };
   const rows = new Map([["one", { id: "one", selectedModelJson: JSON.stringify(selection) }]]);
   let snapshot;
@@ -207,12 +207,12 @@ test("review: chat model options follow a live catalog that only changes modalit
   const root = createRoot(container);
   try {
     await act(async () => root.render(React.createElement(Page)));
-    assert.equal(snapshot.modelOptions[0].vision, false);
+    assert.equal(snapshot.modelOptions[0].vision, true);
     await act(async () => {
       await activateLive(
         catalogLive,
         makeDocument((sections) => {
-          sections.openai.find((entry) => entry.id === "gpt-4").inputModalities = ["text", "image"];
+          sections.openai.find((entry) => entry.id === "gpt-4.1").inputModalities = ["text"];
         }),
       );
     });
@@ -223,11 +223,11 @@ test("review: chat model options follow a live catalog that only changes modalit
     );
     // 对照：同一模块实例里，生效目录与 buildModelOptions 本身已经是新结果。
     const { buildModelOptions } = loadModule("@liveagent/ui/lib/models/modelOptions.ts");
-    assert.equal(buildModelOptions(settings, { floatSelectedFirst: false })[0].vision, true);
+    assert.equal(buildModelOptions(settings, { floatSelectedFirst: false })[0].vision, false);
     await act(async () => root.render(React.createElement(Page)));
     assert.equal(
       snapshot.modelOptions[0].vision,
-      true,
+      false,
       "the picker's vision flag must follow the effective catalog",
     );
   } finally {
@@ -243,9 +243,9 @@ test("review: chat model options follow a live catalog that only changes modalit
 
 test("review r2: real provider declarations survive the read-back and a live catalog", async () => {
   const { catalogLive, providerSettings, settings } = freshModules();
-  // gpt-4 在目录里有限额（8192/2048）；供应商声明的 32K/4K 不得被目录覆盖。
+  // gpt-4.1 有内置限额，供应商声明的 32K/4K 不得被目录覆盖。
   const document = kbrainDocument([
-    { ...kbrainProjectedModel({ id: "gpt-4", contextWindow: 32_768, maxOutputToken: 4_096, limitsSource: "provider" }),
+    { ...kbrainProjectedModel({ id: "gpt-4.1", contextWindow: 32_768, maxOutputToken: 4_096, limitsSource: "provider" }),
       inputModalities: ["text"] },
   ]);
   const [provider] = providerSettings.appProvidersFromKBrain(document);
@@ -256,8 +256,8 @@ test("review r2: real provider declarations survive the read-back and a live cat
   await activateLive(
     catalogLive,
     makeDocument((sections) => {
-      const entry = sections.openai.find((item) => item.id === "gpt-4");
-      entry.contextWindow = 9_000;
+      const entry = sections.openai.find((item) => item.id === "gpt-4.1");
+      entry.contextWindow += 1;
     }),
   );
   const appSettings = { ...settings.getDefaultSettings(), customProviders: [provider] };
