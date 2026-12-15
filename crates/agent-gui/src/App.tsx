@@ -1199,7 +1199,10 @@ export default function App() {
           </button>
         )}
         <ReleaseAnnouncementDialog controller={releaseAnnouncement} />
-        <LszInviteCodeDialog enabled={settingsReady} saveInvite={saveInvite} />
+        <LszInviteCodeDialog
+          enabled={settingsReady && settings.customProviders.length === 0}
+          saveInvite={saveInvite}
+        />
         <DiagnosticsExportHost settings={settings} />
         {restartConfirmDialog}
       </AppChrome>

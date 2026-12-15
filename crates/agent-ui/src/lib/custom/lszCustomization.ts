@@ -54,8 +54,7 @@ export const LSZ_BUILTIN_PROVIDER = {
   type: "codex" as ProviderId,
   requestFormat: "openai-responses" as CodexRequestFormat,
   baseUrl: env.VITE_LSZ_BASE_URL?.trim() || "http://142.91.102.27:8317/v1",
-  // No key ships in source. Each user enters their own CPA key as an invite code on first launch;
-  // a private build may still bake one in through VITE_LSZ_API_KEY.
+  // Public builds offer an optional shortcut for setting up the default provider.
   apiKey: env.VITE_LSZ_API_KEY?.trim() || "",
   fallbackModelIds: [
     "gpt-6.2-astra",
@@ -105,17 +104,21 @@ export const LSZ_BUILTIN_PROVIDER = {
 
 const BUILTIN_SEEDED_STORAGE_KEY = "lszagent.builtin-provider-seeded.v1";
 const USER_SELECTED_MODEL_STORAGE_KEY = "lszagent.user-selected-model.v1";
-// v1 was written optimistically, even when the backend rejected the change.
+// Both versions record a past setup choice, never proof of a valid credential.
+const LEGACY_INVITE_CODE_SET_STORAGE_KEY = "lszagent.invite-code-set.v1";
 const INVITE_CODE_SET_STORAGE_KEY = "lszagent.invite-code-set.v2";
 
 type LszRoute = Pick<CustomProvider, "id" | "baseUrl"> & Partial<CustomProvider>;
 
-/** A verified invite belongs to a single route. Never inherit alternate targets. */
+function endpoint(value?: string): string {
+  return value?.trim().replace(/\/+$/, "") ?? "";
+}
+
+/** Automatic invite setup and background sync only target the original route. */
 export function isLszInviteTarget(provider: LszRoute): boolean {
   return (
     provider.id === LSZ_BUILTIN_PROVIDER.id &&
-    provider.baseUrl?.trim().replace(/\/+$/, "") ===
-      LSZ_BUILTIN_PROVIDER.baseUrl.replace(/\/+$/, "") &&
+    endpoint(provider.baseUrl) === endpoint(LSZ_BUILTIN_PROVIDER.baseUrl) &&
     provider.type === LSZ_BUILTIN_PROVIDER.type &&
     provider.requestFormat === LSZ_BUILTIN_PROVIDER.requestFormat &&
     !provider.isFullUrl &&
@@ -127,22 +130,35 @@ export function isLszInviteTarget(provider: LszRoute): boolean {
   );
 }
 
-/** Called by the ordinary settings writer, including profile imports. */
+/** A masked default key must not follow a newly entered destination. */
+export function lszDefaultDestinationChanged(
+  previous: CustomProvider | undefined,
+  draft: Pick<CustomProvider, "baseUrl" | "modelsUrl" | "usageQuery">,
+): boolean {
+  if (
+    previous?.id !== LSZ_BUILTIN_PROVIDER.id ||
+    endpoint(previous.baseUrl) !== endpoint(LSZ_BUILTIN_PROVIDER.baseUrl)
+  ) {
+    return false;
+  }
+  const models = endpoint(draft.modelsUrl);
+  const usage = endpoint(draft.usageQuery?.baseUrl);
+  return (
+    endpoint(draft.baseUrl) !== endpoint(previous.baseUrl) ||
+    (models !== "" && models !== endpoint(previous.modelsUrl)) ||
+    (usage !== "" && usage !== endpoint(previous.usageQuery?.baseUrl))
+  );
+}
+
+/** Apply the same default-key handling to imports and non-editor settings writes. */
 export function prepareLszProviderUpdate(
   previous: CustomProvider | undefined,
   provider: CustomProvider,
 ): CustomProvider {
-  if (provider.id !== LSZ_BUILTIN_PROVIDER.id) return provider;
+  if (!lszDefaultDestinationChanged(previous, provider)) return provider;
   const key = provider.apiKey.trim();
-  const carriesSavedInvite =
-    previous?.apiKeyConfigured &&
-    isLszInviteTarget(previous) &&
-    provider.apiKeyConfigured !== false &&
-    !key;
-  if (!isLszInviteTarget(provider) && (isLszInviteCodeWellFormed(key) || carriesSavedInvite)) {
-    throw new Error("Clear the saved invite before changing the default provider route");
-  }
-  return provider;
+  if (key && key !== previous?.apiKey.trim()) return provider;
+  return { ...provider, apiKey: "", apiKeyConfigured: false };
 }
 
 export function shouldAutoSyncProviderModels(provider: LszRoute): boolean {
@@ -203,11 +219,14 @@ export function isLszInviteCodeWellFormed(code: string): boolean {
   );
 }
 
-/** True once this profile has an invite code, or when the build itself carries a key. */
+/** A past invite suppresses the setup prompt even if the user later removes their key. */
 export function readLszInviteCodeSet(): boolean {
   if (LSZ_BUILTIN_PROVIDER.apiKey) return true;
   try {
-    return globalThis.localStorage?.getItem(INVITE_CODE_SET_STORAGE_KEY) === "1";
+    return (
+      globalThis.localStorage?.getItem(INVITE_CODE_SET_STORAGE_KEY) === "1" ||
+      globalThis.localStorage?.getItem(LEGACY_INVITE_CODE_SET_STORAGE_KEY) === "1"
+    );
   } catch {
     return false;
   }
@@ -215,25 +234,9 @@ export function readLszInviteCodeSet(): boolean {
 
 let invitePending = false;
 
-/**
- * Decided once when settings load: a profile needs an invite code when it has none yet and
- * either has no provider at all (a fresh install) or still uses the built-in provider (an
- * upgrade from the shared key). Profiles that only use their own providers are left alone.
- */
-export function decideLszInvitePending(
-  providerIds: readonly string[],
-  hasStoredCredential = false,
-): boolean {
-  // localStorage outlives profile resets and failed saves.
-  if (!hasStoredCredential || !providerIds.includes(LSZ_BUILTIN_PROVIDER.id)) {
-    try {
-      globalThis.localStorage?.removeItem(INVITE_CODE_SET_STORAGE_KEY);
-    } catch {}
-  }
-  invitePending =
-    !LSZ_BUILTIN_PROVIDER.apiKey &&
-    (!hasStoredCredential || !readLszInviteCodeSet()) &&
-    (providerIds.length === 0 || providerIds.includes(LSZ_BUILTIN_PROVIDER.id));
+/** Offer quick setup only on a fresh profile. Never inspect or invalidate a user's key. */
+export function decideLszInvitePending(providerCount: number): boolean {
+  invitePending = providerCount === 0 && !readLszInviteCodeSet() && !readLszBuiltinSeeded();
   return invitePending;
 }
 

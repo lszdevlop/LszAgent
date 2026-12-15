@@ -17,13 +17,14 @@
      - `LSZ_APP_NAME = "LszAgent"`：软件品牌名。
      - `LSZ_DISABLE_API_KEY_REVEAL = true`：全局禁用设置页“小眼睛查看明文 API Key”及复制明文密钥。
      - `LSZ_DISABLE_AUTO_UPDATE = false`：保留官方在线自动更新、版本公告弹窗及“关于”页检查更新能力（如需彻底禁用仅需改为 `true`）。
-     - `LSZ_BUILTIN_PROVIDER`：内置第三方接口配置（默认 `http://142.91.102.27:8317/v1`；源码不带 Key，用户首次启动输入以 `sk-Lsz` 开头的邀请码；私有构建可用 `VITE_LSZ_BASE_URL` / `VITE_LSZ_API_KEY` / `VITE_LSZ_PROVIDER_NAME` 覆盖）。
+     - `LSZ_BUILTIN_PROVIDER` 定义默认接口。公开构建不内置 Key，用户可用邀请码快捷配置或自行填写 Key。私有构建可用 `VITE_LSZ_BASE_URL`、`VITE_LSZ_API_KEY` 和 `VITE_LSZ_PROVIDER_NAME` 覆盖默认值。
      - `LSZ_MODEL_SYNC_INTERVAL_MS = 5 * 60 * 1000`：后台定期拉取上游 `/models` 的间隔（默认 5 分钟，同时支持启动后、窗口切回前台、网络恢复时自动增量同步）。
      - `LSZ_AUTO_SYNC_USER_PROVIDERS = false`。内置定时同步检查供应商 ID、连接设置及凭据状态。即使用户自建的供应商与内置接口同址，也不自动轮询。
-     - `isLszInviteTarget` 判断目标是否仍是预期的内置接口。`prepareLszProviderUpdate` 在普通保存和配置导入时复核，避免既有邀请码被带到新目标。
+     - `decideLszInvitePending` 只在尚无供应商、无历史完成或内置接口记录时提供首次快捷配置。兼容 v1、v2 记录，不读取已保存的明文 Key。
+     - `isLszInviteTarget` 限定自动配置和后台同步的目标。手动配置可以直接保存。`lszDefaultDestinationChanged` 让编辑器与 `prepareLszProviderUpdate` 在原默认地址改变时都避免转用隐藏的旧 Key。
 
 2. **`crates/agent-gui/src/lib/custom/lszProviderSync.ts`**
-   - **邀请码**：`verifyLszInviteCode` 用邀请码请求 `/models` 验证。`persistLszInvite` 核对本地和后端的连接设置，按顺序只保存 `lsz-builtin`。后端确认前若保存失败，弹窗保留并允许重试。弹窗在 `LszInviteCodeDialog.tsx`，由 `App.tsx` 挂载。
+   - **邀请码**　`verifyLszInviteCode` 只在预设地址验证。`persistLszInvite` 在保存队列内重新检查前端和后端，已有配置就停止写入。后端确认成功后记录完成，保存失败可以重试。弹窗位于 `LszInviteCodeDialog.tsx`，由 `App.tsx` 挂载。
    - **首次启动自动注入内置供应商**（仅当构建时提供了 Key）：不锁定固定默认模型（用户未手动选模型前保持“选择模型”状态，同时满足首次引导 `isAlreadyConfigured` 条件自动跳过新手引导）。
    - **完全兼容用户自行添加供应商**：用户可在“设置 → 模型服务”自由新增、编辑、删除任意供应商。
    - **后台定期同步模型列表**（`useLszPeriodicModelSync`）：定期调用 K-brain 模型发现接口拉取上游最新模型列表，仅在模型列表发生实际增减时无感更新状态；若当前选中的模型被上游下线，自动清空失效选择。
@@ -43,7 +44,7 @@
 | 非翻译的界面字面量 | `agent-ui`：`ChatHistorySidebar.tsx`（WebUI 侧边栏品牌）、`AssistantReplyShareDialog.tsx`（分享图署名）<br>`agent-gui`：`useProjectTerminals.tsx`、`useSendChatTurn.ts`（报错文案）、`test/i18n/cjk-literal-allowlist.json`<br>`agent-gateway/web`：`index.html`、`app/constants.ts`、`lib/chatUi.ts`、`pages/{Login,SharedHistory,StatusDashboard}Page.tsx`<br>`src-tauri`：`commands/planning.rs`（日程测试通知标题）、`settings/backup_io.rs`（导出对话框文件类型）、`settings/cherry_import.rs`（导入提示） | 直接把字面量 `LiveAgent` 换成 `LszAgent`，行数不变（其中 `useSendChatTurn.ts`、`StatusDashboardPage.tsx`、`ChatHistorySidebar.tsx` 正卡在行数上限，不能加 import）。**刻意不改**：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、诊断包标题（上游测试校验）、CC Switch 里的「LiveAgent」应用类型、日志 |
 | 禁用小眼睛查看明文 Key | `crates/agent-ui/src/pages/settings/{ProviderCredentialRow,ProviderModal,ProviderModalView,SttSection}.tsx`<br>`crates/agent-gui/src/agent-ui-adapters/providerSettings.tsx` | 依据 `LSZ_DISABLE_API_KEY_REVEAL` 隐藏眼睛按钮、锁定 `type="password"` 并拦截 `revealStoredProviderApiKey` |
 | 邀请码验证和保存 | `crates/agent-gui/src/App.tsx`、`crates/agent-gui/src/lib/custom/{LszInviteCodeDialog.tsx,lszProviderSync.ts}` | 保留 `saveInvite` 的串行保存和失败回传。仅当后端确认凭据后才写完成标记。 |
-| 设置页改址和预览 | `crates/agent-ui/src/pages/settings/ProviderModal.tsx`、`crates/agent-gui/src/lib/kbrain/providerSettings.ts` | 自动发现、手动刷新、用量预览和保存均要核对目标或限制凭据复用。合并后同时验证桌面端与 WebUI。 |
+| 设置页改址和预览 | `crates/agent-ui/src/pages/settings/ProviderModal.tsx`、`crates/agent-gui/src/lib/kbrain/providerSettings.ts` | 编辑默认接口无需先清除邀请码。新地址可同次填入新 Key。合并后同时验证桌面端与 WebUI 的预览、刷新和保存。 |
 | 内置接口与模型同步 | `crates/agent-gui/src/lib/settings/storage.ts`、`crates/agent-gui/src/App.tsx`、`crates/agent-gui/src-tauri/src/services/kbrain_backend.rs` | 检查初始化、定时同步和 `custom::prepare_kbrain_backend_dir`。当前沿用原接口，已有用户配置不自动换址。 |
 | 更新公告不自动弹出 | `crates/agent-gui/src/App.tsx` | `useReleaseAnnouncementController` 的 `enabled` 前加 `LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT &&`；公告会盖住邀请码弹窗并把它点掉。手动查看（设置 → 关于）不受影响 |
 | 在线自动更新 | `crates/agent-gui/src-tauri/src/{custom.rs,commands/app/update.rs}`<br>`crates/agent-gui/src-tauri/tauri.conf.json`、`tauri.*.release.conf.json`<br>`crates/agent-gui/src/{App.tsx,pages/settings/AboutSection.tsx}` | 复用官方在线更新检测与安装规则，更新源指向公开仓库 `lszdevlop/LszAgent`，内置独立 Minisign 公钥验签并自动发布 `latest.json` |
@@ -76,6 +77,6 @@ node --test crates/agent-gui/test/custom/lsz-customization.test.mjs \
 
 ## 四、发版状态与发布入口
 
-2026-12-12 交接时，公开仓库的 `main` 分支包含未发布的修复，暂不发版。常规分支推送不会生成安装包。正式发布使用 [Desktop Release](../.github/workflows/desktop-release.yml)，推送版本标签也会触发 [Gateway Docker](../.github/workflows/gateway-docker.yml)。
+[v2.0.47](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.47) 包含可选的首次配置和模型目录更新修复，基于 LiveAgent v2.0.44。常规分支推送不会生成安装包。正式发布使用 [Desktop Release](../.github/workflows/desktop-release.yml)，推送版本标签也会触发 [Gateway Docker](../.github/workflows/gateway-docker.yml)。
 
 获准发版后，按[交接文档第 4.3 节](LSZAGENT_HANDOFF.md)核对新版本号和目标提交，只推送本次版本标签。私有构建如内置凭据，不得公开上传相关安装包。

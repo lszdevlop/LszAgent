@@ -23,11 +23,7 @@ import { type FormEvent, useState } from "react";
 import type { ProviderModelConfig } from "../settings";
 import { LszInviteTargetError, verifyLszInviteCode } from "./lszProviderSync";
 
-/**
- * LszAgent: asks for the invite code (the user's own CPA key) until one is accepted, on fresh
- * installs and on profiles still using the built-in provider (see decideLszInvitePending).
- * "Later" hides it until the next launch.
- */
+/** Optional first-run shortcut. "Later" leaves manual setup available. */
 export function LszInviteCodeDialog({
   enabled,
   saveInvite,
@@ -65,8 +61,13 @@ export function LszInviteCodeDialog({
       setCode("");
       setHidden(true);
     } catch (cause) {
-      if (cause instanceof LszInviteTargetError) setError(t("lszInvite.routeChanged"));
-      else setError(t(verified ? "lszInvite.saveFailed" : "lszInvite.invalid"));
+      if (cause instanceof LszInviteTargetError) {
+        // A concurrent settings change takes precedence over quick setup.
+        setCode("");
+        setHidden(true);
+        return;
+      }
+      setError(t(verified ? "lszInvite.saveFailed" : "lszInvite.invalid"));
     } finally {
       setBusy(false);
     }

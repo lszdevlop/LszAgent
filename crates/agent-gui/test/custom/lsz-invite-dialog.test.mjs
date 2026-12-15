@@ -3,6 +3,7 @@ import test from "node:test";
 import { createDomTestEnv } from "../helpers/dom-test-env.mjs";
 
 test("invite dialog waits for persistence, stays masked on failure and can retry", async () => {
+  class LszInviteTargetError extends Error {}
   const pass = ({ children }) => children;
   const ui = await createDomTestEnv({
     mocks: {
@@ -15,7 +16,7 @@ test("invite dialog waits for persistence, stays masked on failure and can retry
       "@liveagent/ui/components/ui/button": { Button: "button" },
       "@liveagent/ui/i18n/index": { useLocale: () => ({ t: (key) => key }) },
       "./lszProviderSync": {
-        LszInviteTargetError: class extends Error {},
+        LszInviteTargetError,
         verifyLszInviteCode: async () => [{ id: "test" }],
       },
     },
@@ -24,22 +25,30 @@ test("invite dialog waits for persistence, stays masked on failure and can retry
   const { LszInviteCodeDialog } = ui.loadModule("src/lib/custom/LszInviteCodeDialog.tsx");
   const host = document.body.appendChild(document.createElement("div"));
   const root = ui.createRoot(host);
-  const storage = new Map([["lszagent.invite-code-set.v1", "1"]]);
+  const storage = new Map();
   globalThis.localStorage = {
     getItem: (key) => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
     removeItem: (key) => storage.delete(key),
   };
   try {
-    custom.decideLszInvitePending(["lsz-builtin"], true);
-    assert.equal(custom.isLszInvitePending(), true, "ignore unconfirmed old marker");
+    const render = (key, saveInvite) => ui.act(async () =>
+      root.render(ui.React.createElement(LszInviteCodeDialog, { key, enabled: true, saveInvite })));
+    custom.decideLszInvitePending(1);
+    await render("configured", async () => assert.fail("must not overwrite manual setup"));
+    assert.equal(host.querySelector("form"), null);
+    custom.decideLszInvitePending(0);
+    await render("later", async () => assert.fail("no save on Later"));
+    await ui.act(async () => host.querySelector('button[type="button"]').click());
+    assert.equal(custom.readLszInviteCodeSet(), false);
+    assert.equal(host.querySelector("form"), null);
+    assert.equal(custom.decideLszInvitePending(0), true);
     const save = Promise.withResolvers();
     let calls = 0;
     const saveInvite = async () => { if (++calls === 1) await save.promise; };
-    await ui.act(async () => root.render(ui.React.createElement(LszInviteCodeDialog, { enabled: true, saveInvite })));
-    const input = host.querySelector("input");
-    assert.equal(input.type, "password");
-    await ui.act(async () => {
+    const fill = () => ui.act(async () => {
+      const input = host.querySelector("input");
+      assert.equal(input.type, "password");
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
       setter.call(input, custom.LSZ_INVITE_CODE_PREFIX + crypto.randomUUID());
       input.dispatchEvent(new window.Event("input", { bubbles: true }));
@@ -47,6 +56,15 @@ test("invite dialog waits for persistence, stays masked on failure and can retry
     const submit = () => ui.act(async () => {
       host.querySelector("form").dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
     });
+    await render("changed", async () => { throw new LszInviteTargetError(); });
+    await fill();
+    await submit();
+    assert.equal(host.querySelector("form"), null);
+    assert.equal(custom.readLszInviteCodeSet(), false);
+    custom.decideLszInvitePending(0);
+    await render("fresh", saveInvite);
+    await fill();
+    const input = host.querySelector("input");
     await submit();
     assert.equal(calls, 1);
     assert.equal(input.disabled, true);
@@ -58,6 +76,9 @@ test("invite dialog waits for persistence, stays masked on failure and can retry
     await submit();
     assert.equal(calls, 2);
     assert.equal(custom.readLszInviteCodeSet(), true);
+    assert.equal(host.querySelector("form"), null);
+    custom.decideLszInvitePending(0);
+    await render("restart", saveInvite);
     assert.equal(host.querySelector("form"), null);
   } finally {
     await ui.act(async () => root.unmount());

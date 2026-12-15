@@ -20,10 +20,8 @@ import {
 import { useConfirmDialog } from "@liveagent/ui/components/ui/confirm-dialog";
 import { useLocale } from "@liveagent/ui/i18n/index";
 import {
-  isLszInviteCodeWellFormed,
-  isLszInviteTarget,
-  LSZ_BUILTIN_PROVIDER,
   LSZ_DISABLE_API_KEY_REVEAL,
+  lszDefaultDestinationChanged,
 } from "@liveagent/ui/lib/custom/lszCustomization";
 import { loadThinkingLiveSupplement } from "@liveagent/ui/lib/models/thinkingLive";
 import {
@@ -192,9 +190,8 @@ function useProviderModalController({
   const [modelsUrl, setModelsUrl] = useState(
     providerType === "gemini" ? "" : (initialData?.modelsUrl ?? ""),
   );
-  const [apiKey, setApiKey] = useState(
-    initialUsesRedactedApiKey ? REDACTED_SECRET_DISPLAY : initialApiKey,
-  );
+  const initialKeyDisplay = initialUsesRedactedApiKey ? REDACTED_SECRET_DISPLAY : initialApiKey;
+  const [apiKeyDraft, setApiKey] = useState(initialKeyDisplay);
   const [customHeaders, setCustomHeaders] = useState(() =>
     (initialData?.customHeaders ?? []).map((header) => ({ ...header })),
   );
@@ -304,6 +301,13 @@ function useProviderModalController({
   modelsRef.current = models;
   modelOrderRef.current = modelOrder;
   activeModelsRef.current = activeModels;
+  // Leave the original key in the draft so reverting an unsaved address edit restores it.
+  const destinationChanged = lszDefaultDestinationChanged(initialData, {
+    baseUrl,
+    modelsUrl: providerType === "gemini" ? "" : modelsUrl,
+    usageQuery,
+  });
+  const apiKey = destinationChanged && apiKeyDraft === initialKeyDisplay ? "" : apiKeyDraft;
   const apiKeyIsRedactedDisplay = initialUsesRedactedApiKey && apiKey === REDACTED_SECRET_DISPLAY;
   const apiKeyIsStoredValue =
     apiKeyIsRedactedDisplay || (revealedApiKey !== null && apiKey === revealedApiKey);
@@ -316,22 +320,6 @@ function useProviderModalController({
     apiKeyIsStoredValue &&
     Boolean(initialData?.id) &&
     initialData?.apiKeyConfigured === true;
-  // This editor discovers models before Save. A stored invite must never be
-  // reused to preview a different destination, including through the WebUI.
-  const inviteRouteBlocked =
-    initialData?.id === LSZ_BUILTIN_PROVIDER.id &&
-    (apiKeyIsStoredValue || isLszInviteCodeWellFormed(apiKeyForRequest)) &&
-    !isLszInviteTarget({
-      id: initialData.id,
-      type: providerType,
-      requestFormat,
-      baseUrl,
-      isFullUrl,
-      modelsUrl,
-      useSystemProxy,
-      customHeaders: effectiveCustomHeaders,
-      usageQuery,
-    });
   const storedAddressChangedRef = useRef(false);
   storedAddressChangedRef.current =
     canReuseStoredApiKey &&
@@ -386,10 +374,9 @@ function useProviderModalController({
     showApiKey,
   ]);
   // Usage previews can fall back to the saved key even after editing its draft.
-  const persistedUsageQueryProviderId =
-    initialData?.id === LSZ_BUILTIN_PROVIDER.id && initialData.apiKeyConfigured
-      ? null
-      : getPersistedUsageQueryProviderId(initialData);
+  const persistedUsageQueryProviderId = destinationChanged
+    ? null
+    : getPersistedUsageQueryProviderId(initialData);
   const { confirm: requestConfirm, dialog: confirmDialog } = useConfirmDialog();
   const [usageQueryTest, setUsageQueryTest] = useState<{
     status: "idle" | "running" | "success" | "error";
@@ -450,10 +437,6 @@ function useProviderModalController({
 
   const doFetch = useCallback(
     async (url: string, key: string) => {
-      if (inviteRouteBlocked) {
-        setFetchError(translateRef.current("settings.lszInviteRouteBlocked"));
-        return;
-      }
       const generation = ++modelFetchGeneration.current;
       setFetchingModels(true);
       setFetchError(null);
@@ -466,7 +449,7 @@ function useProviderModalController({
           useSystemProxy,
           isFullUrl,
           modelsUrl: providerType === "gemini" ? "" : modelsUrl,
-          providerId: initialData?.id,
+          providerId: destinationChanged ? undefined : initialData?.id,
           customHeaders: effectiveCustomHeaders,
         });
         if (generation !== modelFetchGeneration.current) return;
@@ -498,9 +481,9 @@ function useProviderModalController({
       }
     },
     [
+      destinationChanged,
       effectiveCustomHeaders,
       initialData?.id,
-      inviteRouteBlocked,
       isFullUrl,
       modelsUrl,
       providerType,
@@ -868,11 +851,6 @@ function useProviderModalController({
   }
   async function handleSave() {
     if (!name.trim()) return;
-    if (inviteRouteBlocked) {
-      setActivePanel("general");
-      setFetchError(t("settings.lszInviteRouteBlocked"));
-      return;
-    }
     if (!isAcceptedProviderBaseUrl(baseUrl)) {
       // K-brain would reject the whole save; keep the dialog open with the reason instead.
       setBaseUrlValidationSubmitted(true);

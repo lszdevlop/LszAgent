@@ -48,7 +48,9 @@ test("provider model refresh accepts a saved WebUI key without exposing it", () 
   assert.notEqual(reuseGuardStart, -1);
   assert.notEqual(reuseGuardEnd, -1);
   assert.doesNotMatch(providersSectionSource.slice(reuseGuardStart, reuseGuardEnd), /isFullUrl\s*===/);
-  assert.match(providersSectionSource, /providerId: initialData\?\.id/);
+  // A replacement address for the default API is a draft. Only the original
+  // destination can resolve the saved key by provider ID.
+  assert.match(providersSectionSource, /providerId: destinationChanged \? undefined : initialData\?\.id/);
 });
 
 test("provider cards keep their content and actions on one mobile row", () => {

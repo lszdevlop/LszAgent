@@ -157,30 +157,96 @@ test("other discovery failures keep their own message", async () => {
   }
 });
 
-test("the built-in invite cannot be used to preview or save an edited route", async () => {
-  const custom = env.loadModule("@liveagent/ui/lib/custom/lszCustomization.ts");
-  const builtin = {
-    ...storedProvider,
-    id: custom.LSZ_BUILTIN_PROVIDER.id,
-    baseUrl: custom.LSZ_BUILTIN_PROVIDER.baseUrl,
-    requestFormat: custom.LSZ_BUILTIN_PROVIDER.requestFormat,
-  };
-  let saves = 0;
-  const view = await open(builtin, () => { saves += 1; });
+const custom = env.loadModule("@liveagent/ui/lib/custom/lszCustomization.ts");
+const builtin = {
+  ...storedProvider,
+  id: custom.LSZ_BUILTIN_PROVIDER.id,
+  baseUrl: custom.LSZ_BUILTIN_PROVIDER.baseUrl,
+  requestFormat: custom.LSZ_BUILTIN_PROVIDER.requestFormat,
+};
+const otherUrl = "https://other.invalid/v1";
+
+test("changing the default address allows a direct save without reusing the masked key", async () => {
+  let saved;
+  const view = await open(builtin, (value) => { saved = value; });
   try {
     await view.settle();
     assert.equal(calls.length, 1);
+    await env.act(async () => vm.setBaseUrl(otherUrl));
+    await view.settle();
+    assert.equal(calls.length, 1, "no discovery with the old key");
+    assert.equal(vm.apiKey, "");
     assert.equal(vm.persistedUsageQueryProviderId, null);
-    await env.act(async () => vm.setBaseUrl("https://other.invalid/v1"));
+    assert.equal(vm.fetchError, null);
+    await env.act(async () => vm.setBaseUrl(builtin.baseUrl));
+    assert.equal(vm.apiKeyIsRedactedDisplay, true, "reverting restores the masked draft");
+    await env.act(async () => vm.setBaseUrl(otherUrl));
+    await env.act(async () => vm.handleSave());
+    assert.equal(saved.baseUrl, otherUrl);
+    assert.equal(saved.apiKey, "");
+    assert.equal(saved.apiKeyConfigured, false);
+    assert.equal(vm.fetchError, null);
+  } finally {
+    await view.close();
+  }
+});
+
+test("a replacement key works for automatic discovery, manual refresh and save in one edit", async () => {
+  let saved;
+  const view = await open(builtin, (value) => { saved = value; });
+  try {
+    const key = crypto.randomUUID();
+    await env.act(async () => {
+      vm.setBaseUrl(otherUrl);
+      vm.setApiKey(key);
+      vm.setUseSystemProxy(true);
+    });
     await view.settle();
     await env.act(async () => vm.handleRefresh());
-    await env.act(async () => vm.handleSave());
-    assert.equal(calls.length, 1);
-    assert.equal(saves, 0);
-    assert.equal(vm.fetchError, "settings.lszInviteRouteBlocked");
-    await env.act(async () => vm.setBaseUrl(builtin.baseUrl));
-    await view.settle();
     assert.equal(calls.length, 2);
+    for (const request of calls) {
+      assert.equal(request.baseUrl, otherUrl);
+      assert.equal(request.apiKey, key);
+      assert.equal(request.providerId, undefined);
+    }
+    await env.act(async () => vm.handleSave());
+    assert.equal(saved.baseUrl, otherUrl);
+    assert.equal(saved.apiKey, key);
+    assert.equal(saved.apiKeyConfigured, true);
+    assert.equal(saved.useSystemProxy, true);
+    assert.equal(vm.fetchError, null);
+  } finally {
+    await view.close();
+  }
+});
+
+test("the default provider accepts protocol and proxy edits without clearing a key first", async () => {
+  let saved;
+  const view = await open(builtin, (value) => { saved = value; });
+  try {
+    await env.act(async () => {
+      vm.setRequestFormat("openai-completions");
+      vm.setUseSystemProxy(true);
+    });
+    await env.act(async () => vm.handleRefresh());
+    assert.equal(calls[0].providerId, builtin.id);
+    await env.act(async () => vm.handleSave());
+    assert.equal(saved.requestFormat, "openai-completions");
+    assert.equal(saved.useSystemProxy, true);
+    assert.equal(saved.apiKeyConfigured, true);
+    assert.equal(vm.fetchError, null);
+  } finally {
+    await view.close();
+  }
+});
+
+test("a previously customized default provider can refresh with its own saved key", async () => {
+  const view = await open({ ...builtin, baseUrl: otherUrl });
+  try {
+    await env.act(async () => vm.handleRefresh());
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].baseUrl, otherUrl);
+    assert.equal(calls[0].providerId, builtin.id);
     assert.equal(vm.fetchError, null);
   } finally {
     await view.close();

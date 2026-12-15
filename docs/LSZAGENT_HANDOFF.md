@@ -1,24 +1,31 @@
 # LszAgent 项目完整交接文档（Handoff Guide）
 
 > [!IMPORTANT]
-> **2026-12-12 交接状态**　[v2.0.46](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.46) 已发布（标签指向代码提交 [d46f02b6](https://github.com/lszdevlop/LszAgent/commit/d46f02b6b07105a7742b76e79b14d018f5b83a75)，基于 LiveAgent v2.0.44），包含邀请码修复 L01、L05。Desktop Release、Gateway Docker 均成功，`latest.json` 已指向 2.0.46。
+> **2026-12-15 · [v2.0.47](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.47)**　基于 LiveAgent v2.0.44。邀请码只用于首次快捷配置。已有模型服务的用户可直接编辑接口和 Key。本版也包含模型目录刷新修复。
 
-## 模型目录维护（2026-12-13）
+## 模型目录维护
 
-本次只修复自动刷新，不发布安装包。新构建的桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分支，已安装的 v2.0.46 仍使用原地址。客户端保留自定义来源、缓存和内置快照。排查刷新时同时检查 Publish Model Catalog 与 Update Model Catalog 的生成步骤。
+v2.0.47 的桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分支。客户端保留自定义来源、缓存和内置快照。排查刷新时同时检查 Publish Model Catalog 与 Update Model Catalog 的生成步骤。
 
 ## 当前进度与接手顺序
 
-1. 先核对当前工作区和 `origin/main` 的关系。`d46f02b6` 已在 `main` 上并已随 v2.0.46 发布，无需再应用旧补丁。
-2. 保留第 1 节的默认 Base URL。L02 的 HTTPS 切换已撤回，未加入自动迁移或代理配置。明文传输风险仍在。本轮回归仅使用临时测试凭据。
-3. 继续维护时先看[定制说明](LSZAGENT_CUSTOMIZATION.md)和第 4.1 节。若合并上游，重点检查共享设置页、桌面端保存队列和 K-brain 配置写入，防止连接设置在验证与保存之间发生变化。
+1. 核对当前工作区、`origin/main` 和目标标签。查看 [Desktop Release](https://github.com/lszdevlop/LszAgent/actions/workflows/desktop-release.yml) 和 [在线更新清单](https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.json) 确认发布状态。
+2. 保留第 1 节的默认 Base URL。L02 的 HTTPS 切换已撤回，明文传输风险仍在。
+3. 合并上游前先看[定制说明](LSZAGENT_CUSTOMIZATION.md)和第 4.1 节。重点检查共享设置页、桌面端保存队列和 K-brain 写入。
 
-### 本批修复与验证
+### v2.0.47 回归要点
 
-| 范围 | 交接要点 |
+| 范围 | 预期行为 |
 | --- | --- |
-| L01 邀请码与连接设置 | 使用独立草稿验证。保存前检查界面和后端的内置供应商。地址、协议、模型列表地址、请求头、代理或用量查询不符合预期时，不能沿用邀请码。设置页的自动发现和手动刷新也须执行检查。自建供应商即使地址相同，也不参加内置轮询。 |
-| L05 确认保存 | 通过现有队列只写入内置供应商，保留其他供应商和默认模型。后端确认已配置凭据后才关闭弹窗并标记完成。保存失败时允许重试。清除凭据或重置配置后，旧标记不能跳过提示。 |
+| 启动 | 只在没有供应商、没有旧记录的首次配置中提供邀请码。更换 Key、清空 Key 或修改接口都不会要求重填。 |
+| 手动配置 | 可直接保存地址、协议、请求头、代理和用量查询。改到新地址时，用户可以在同一次编辑中填入新 Key，原默认接口的隐藏 Key 不随地址迁移。 |
+| 快捷配置 | 验证期间若已添加供应商，保留用户设置并结束弹窗。写入失败可重试，后端确认后才记为已完成。 |
+| 本地集成 | 使用锁定版本的 K-brain 和两个本地模拟接口验证首次配置、修改、重启和凭据隔离。使用临时测试数据。 |
+
+### v2.0.46 历史验证
+
+| 范围 | 结果 |
+| --- | --- |
 | 隔离回归 | GUI 180/180，WebUI 103/103，本地 K-brain 集成 9/9。模型发现用模拟响应，保存失败用模拟 503，成功写入和重启读取使用真实的临时 K-brain。未使用真实邀请码验证 CPA 对话。 |
 | [CI #15](https://github.com/lszdevlop/LszAgent/actions/runs/48934650974) | 13 个任务通过，只有面向 PR 的变更检测跳过。GUI 5,176 项通过、14 项跳过，WebUI 1,033 项通过。Tauri 选测 228 项通过、3 项忽略。Linux、macOS 和 Windows 的桌面 Gateway 检查均通过。 |
 | [Desktop E2E #26](https://github.com/lszdevlop/LszAgent/actions/runs/48934651007) | Linux WebKitGTK 下 7 个文件、10 个用例全部通过。该记录对应上述代码提交，未生成正式安装包。 |
@@ -29,7 +36,7 @@
 
 | 资产项 | 详情 |
 | --- | --- |
-| **软件品牌名称** | `LszAgent`（已发布版本 `v2.0.46`，基于上游 LiveAgent `v2.0.44`。版本历史见第 6 节） |
+| **软件品牌名称** | `LszAgent`（本版 `v2.0.47`，基于上游 LiveAgent `v2.0.44`。版本历史见第 6 节） |
 | **GitHub 仓库（`origin`）** | https://github.com/lszdevlop/LszAgent （Public 公开仓库，同时作为在线自动更新源，默认分支：`main`） |
 | **上游开源仓库（`upstream`）** | https://github.com/Stack-Cairn/LiveAgent.git |
 | **正式 Release 下载页** | [查看最新正式版](https://github.com/lszdevlop/LszAgent/releases/latest) |
@@ -42,27 +49,27 @@
 - **供应商 ID / 显示名**：`lsz-builtin` / `默认接口`
 - **协议类型**：`type: "codex"` + `api: "openai-responses"`（原生支持推理、多模态视觉与联网工具；同时兼容 `/v1/chat/completions`）
 - **Base URL**：`http://142.91.102.27:8317/v1`
-- **API Key**：源码和安装包里都**不带 Key**。每个用户第一次打开时输入自己的**邀请码**（就是管理员在 CPA 后台为他单独生成的 key，必须以 `sk-Lsz` 开头），验证通过后保存为 `lsz-builtin` 的 Key。见下面 4.1。
+- **API Key**　公开安装包不带 Key。用户可用邀请码快捷配置默认接口，也可自行添加模型服务。详见第 4.1 节。
 - **默认模型策略**：**不指定静态默认模型**（首次安装进入对话页显示“选择模型”，由用户自行从实时列表中挑选；选定后自动记忆）
 - **模型列表自动同步**：启动即同步 + 后台每 `5` 分钟轮询 `/v1/models` + 窗口切回前台 / 网络恢复时触发（带 `60` 秒最小防抖间隔）
 - **在线自动更新**：已启用官方在线更新程序，默认检测仓库为 `lszdevlop/LszAgent`（支持稳定版 / 预发布通道、`latest.json` 自动签名校验一键升级与版本更新公告）
 
 ---
 
-## 2. 已交付安装包清单（v2.0.46）
+## 2. 安装包清单（v2.0.47）
 
-正式版全平台安装包托管在 https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.46 （由 Desktop Release 工作流构建上传，另附在线更新用的 `latest.json` 和 `.app.tar.gz` 更新包）。下载地址规律：`https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/<文件名>`，换版本只改两处版本号。
+请以 [GitHub Release](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.47) 上的实际文件和大小为准。在线更新还会用到 `latest.json` 和 macOS 的 `.app.tar.gz` 更新包。
 
-| 平台 | 产物文件 | 体积（约） | 使用备注 |
-| --- | --- | --- | --- |
-| **Windows x64** | [LszAgent-v2.0.46-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Windows-x64-Setup.exe) | 83.2 MB | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
-| **Windows x64** | [LszAgent-v2.0.46-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Windows-x64.msi) | 98.6 MB | 企业部署 MSI 安装包 |
-| **Windows x64** | [LszAgent-v2.0.46-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Windows-x64-portable.zip) | 98.4 MB | 免安装便携压缩包 |
-| **macOS (Apple Silicon)** | [LszAgent-v2.0.46-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-macOS-aarch64.dmg) | 150.8 MB | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
-| **macOS (Intel)** | [LszAgent-v2.0.46-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-macOS-x64.dmg) | 153.2 MB | 同上 |
-| **Linux x64** | [LszAgent-v2.0.46-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Linux-x86_64.AppImage) | 175.8 MB | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
-| **Linux x64** | [LszAgent-v2.0.46-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Linux-x86_64.deb) | 107.0 MB | Debian / Ubuntu 原生包 |
-| **Linux x64** | [LszAgent-v2.0.46-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.46/LszAgent-v2.0.46-Linux-x86_64.rpm) | 107.0 MB | RHEL / Fedora / Rocky 原生包 |
+| 平台 | 产物文件 | 使用备注 |
+| --- | --- | --- |
+| **Windows x64** | [LszAgent-v2.0.47-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Windows-x64-Setup.exe) | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
+| **Windows x64** | [LszAgent-v2.0.47-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Windows-x64.msi) | 企业部署 MSI 安装包 |
+| **Windows x64** | [LszAgent-v2.0.47-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Windows-x64-portable.zip) | 免安装便携压缩包 |
+| **macOS (Apple Silicon)** | [LszAgent-v2.0.47-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-macOS-aarch64.dmg) | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
+| **macOS (Intel)** | [LszAgent-v2.0.47-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-macOS-x64.dmg) | 同上 |
+| **Linux x64** | [LszAgent-v2.0.47-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Linux-x86_64.AppImage) | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
+| **Linux x64** | [LszAgent-v2.0.47-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Linux-x86_64.deb) | Debian / Ubuntu 原生包 |
+| **Linux x64** | [LszAgent-v2.0.47-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Linux-x86_64.rpm) | RHEL / Fedora / Rocky 原生包 |
 
 ---
 
@@ -113,16 +120,13 @@ flowchart LR
 
 ## 4. 常见运维操作手册
 
-### 4.1 邀请码（每人一个 Key）
-- **发给新成员**：在 CPA 后台给他生成一个 key（格式 `sk-Lsz…`），按需设额度、并发和可用模型，把这个 key 当作邀请码发给他。
-- **谁会被问**：全新安装（一个供应商都没有）的用户，和还在用内置「默认接口」的老用户；只用自己添加的供应商的人不弹（`decideLszInvitePending`，加载设置时判断一次）。
-- **用户这边**：打开 LszAgent 会弹出「输入邀请码」。客户端先检查是否以 `sk-Lsz` 开头，再用它请求一次 `/v1/models`；成功才保存，并创建或更新 `lsz-builtin` 供应商（已有的模型勾选保留）。点「稍后」只在本次运行内关闭，下次启动还会问。这次启动要问邀请码时不自动弹上游的新手引导（`src/lib/onboardingAutoStart.ts`），免得两个弹窗叠在一起。更新后也不再自动弹「更新公告」（`LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT = false`，从 v2.0.45 起）：v2.0.44 及以前它会叠在邀请码弹窗上面，一点公告就等于在邀请码弹窗外面点了一下，邀请码弹窗被关掉。公告仍可在「设置 → 关于」里手动查看。
-- **老用户**：启动时如果「默认接口」里已经存了 `sk-Lsz…` 开头的个人 Key（在设置里手动填的，或弹窗出现之前就存好的），直接算填过邀请码，不再弹（`acceptStoredLszInviteCode`，从 v2.0.45 起；v2.0.44 及以前只看本机标记，这些人每次启动都会被问）。Key 是通过本机 K-brain 读回来只做格式检查，不显示。存的是旧的共用 Key（不是 `sk-Lsz` 开头）或没有 Key 的，照旧会弹，填入自己的邀请码就会替换掉旧的 Key。等所有人都填过以后，再在 CPA 停用旧的共用 Key。
-- **停用某个人**：在 CPA 里停用他的 key 即可，不影响其他人。
-- **改邀请码**：在「设置 → 模型服务 → 默认接口」里改 Key，或先清除保存的凭据再重启。只有本地后端确认内置供应商持有凭据，`lszagent.invite-code-set.v2` 才有效。
-- [LszInviteCodeDialog.tsx](../crates/agent-gui/src/lib/custom/LszInviteCodeDialog.tsx) 等待 [App.tsx](../crates/agent-gui/src/App.tsx) 中的 `saveInvite` 完成。验证、保存和老用户识别分别由 `verifyLszInviteCode`、`persistLszInvite`、`acceptStoredLszInviteCode` 负责。
-- **私有构建仍可内置 Key**：构建时设置 `VITE_LSZ_API_KEY` 和 `LSZ_BUILTIN_API_KEY`，这时不弹邀请码。不要把带 Key 的安装包公开发布。
-- **更改连接设置**　更换默认接口的目标前，先在原配置中清除已保存的邀请码并确认保存。自建供应商可单独管理。构建时如需换源，再分别核对 `VITE_LSZ_BASE_URL` 和 `LSZ_BUILTIN_BASE_URL`。当前不换源。
+### 4.1 可选的邀请码快捷配置
+
+- **首次使用**　用户可输入管理员提供的邀请码，或点「稍后」前往「设置 → 模型服务」自行配置。选择「稍后」且仍未配置的用户，下次启动还会看到这个选项。
+- **不再提示**　只要已有任意模型服务，或保留了 `lszagent.invite-code-set.v1`、`lszagent.invite-code-set.v2`、`lszagent.builtin-provider-seeded.v1` 记录，就跳过邀请码。判断时不读取明文 Key。标记只控制弹窗，接口仍按各自的凭据处理请求。
+- **首次保存**　[LszInviteCodeDialog.tsx](../crates/agent-gui/src/lib/custom/LszInviteCodeDialog.tsx) 通过 `verifyLszInviteCode` 在预设地址验证并获取模型。[App.tsx](../crates/agent-gui/src/App.tsx) 将 `persistLszInvite` 排入保存队列。仅在界面和后端都没有供应商时创建默认接口，后端确认已配置凭据后才记录完成。验证或保存失败可以重试。
+- **手动修改**　在「设置 → 模型服务」直接修改接口和 Key。编辑原默认接口的地址、模型列表地址或用量查询地址时，原来隐藏的 Key 不自动带往新地址。改回原地址可恢复未提交的草稿。只改协议、请求头或代理可以保留已有 Key。
+- **私有构建**　设置 `VITE_LSZ_API_KEY` 和 `LSZ_BUILTIN_API_KEY` 后不弹邀请码。不要公开上传带 Key 的安装包。
 
 ### 4.2 同步上游 `Stack-Cairn/LiveAgent` 最新版本
 ```bash
@@ -224,6 +228,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 | v2.0.44 | 2026-12-03 | LiveAgent v2.0.41（`596e8274`） | 合并上游 2 个提交，只把 K-brain 升到 0.107.51（`8c75c88b`）：修复带工具调用的回合在回复输出完后被误判 `session history changed in another process`、整轮失败且回复不落盘（K-brain 0.107.45 起引入，v2.0.39～v2.0.43 都受影响）；重新加载后联网搜索来源不再丢失；会话文件新增可选字段 `history_stamp`，旧版本读取时忽略。未动 `config.json` 结构。合并提交 `14de99a9`，无冲突 |
 | v2.0.45 | 2026-12-10 | LiveAgent v2.0.44（`c7035eeb`） | 合并上游 41 个提交（合并提交 `471ce47a`，无冲突）：子会话（模型开子会话、回报父会话）、会话职位与职位调度、子会话审批回到发起端、职位头像图标、K-brain 0.107.54（`acdf3ac7`，`config.json` 只多了一个可选的搜索服务值 `tinyfish`，结构没变）。另含两个本地修复：更新公告不再自己弹出（`8deb5f53`）、已存个人 Key 的老用户不再被问邀请码（`24729189`）。2026-12-10 验证：静态门禁 7 项、定制单测 21 项、WebUI 1033 项、GUI 752 个文件 5183 项（0 失败、14 跳过）、Rust `--lib` 1386 项全部通过；7 个与上游都改过的文件里定制都保留了。同时修好 Gateway 的 3 个 Go 测试（`9b749d57`）：11-30 把网页标题改成 LszAgent Gateway 后它们一直在查旧标题，CI 的 Gateway 项从那时起每次都失败，这次起 CI 全绿 |
 | v2.0.46 | 2026-12-12 | LiveAgent v2.0.44（`c7035eeb`） | 代码审查第一批修复（`d46f02b6`）：L01 邀请码只发给「默认接口」原地址，地址、请求头、代理或用量查询被改过时拒绝使用并提示恢复；L05 后端确认保存后才标记邀请码已设置，失败可重试；邀请码输入框改密码样式。邀请码标记升到 v2，老用户靠已保存的 Key 自动识别。L02（改 HTTPS）撤回。CI #15、Desktop E2E #26 通过 |
+| v2.0.47 | 2026-12-15 | LiveAgent v2.0.44（`c7035eeb`） | 邀请码改为首次快捷配置，允许直接编辑默认接口和 Key。包含模型目录刷新修复（`3147d9b9`）。 |
 
 ## 7. 已知问题
 

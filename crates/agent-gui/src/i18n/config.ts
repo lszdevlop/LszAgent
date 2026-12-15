@@ -19,14 +19,13 @@ export const GUI_TRANSLATION_OVERRIDES: Record<Locale, Record<string, string>> =
     ...CHAT_PAGE_TRANSLATIONS["zh-CN"],
     ...PROVIDER_IMPORT_TRANSLATIONS["zh-CN"],
     "lszInvite.title": "输入邀请码",
-    "lszInvite.description": "第一次使用需要输入管理员发给你的邀请码，输入一次就行。",
+    "lszInvite.description":
+      "输入邀请码可自动配置默认接口。也可以点「稍后」，在「设置 → 模型服务」自行配置。",
     "lszInvite.placeholder": "粘贴邀请码",
     "lszInvite.submit": "确定",
     "lszInvite.checking": "正在验证…",
     "lszInvite.later": "稍后",
     "lszInvite.empty": "请先粘贴邀请码。",
-    "lszInvite.routeChanged":
-      "默认接口的连接设置已更改，未绑定邀请码。请先在模型服务中恢复默认接口设置。",
     "lszInvite.saveFailed": "邀请码已验证，但未能确认保存。请检查本地服务后重试。",
     "lszInvite.malformed": "邀请码格式不对，应以 {prefix} 开头。请检查是否复制完整。",
     "lszInvite.invalid": "邀请码无效，或者暂时连不上服务器。请检查后重试，或联系管理员。",
@@ -415,14 +414,12 @@ export const GUI_TRANSLATION_OVERRIDES: Record<Locale, Record<string, string>> =
     ...PROVIDER_IMPORT_TRANSLATIONS["en-US"],
     "lszInvite.title": "Enter your invite code",
     "lszInvite.description":
-      "Enter the invite code your administrator sent you. You only need to do this once.",
+      "Use an invite code to set up the default provider, or choose Later to configure a provider yourself in Settings.",
     "lszInvite.placeholder": "Paste the invite code",
     "lszInvite.submit": "Confirm",
     "lszInvite.checking": "Checking…",
     "lszInvite.later": "Later",
     "lszInvite.empty": "Paste the invite code first.",
-    "lszInvite.routeChanged":
-      "The default provider route changed. Restore its connection settings before using an invite code.",
     "lszInvite.saveFailed":
       "The code was verified but the save could not be confirmed. Check the local service and retry.",
     "lszInvite.malformed":

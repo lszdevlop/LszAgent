@@ -2,16 +2,13 @@ import {
   clearLszUserModelSelected,
   decideLszInvitePending,
   isLszInviteCodeWellFormed,
-  isLszInvitePending,
   isLszInviteTarget,
   isLszUserModelSelected,
   LSZ_BUILTIN_PROVIDER,
   LSZ_MODEL_SYNC_INTERVAL_MS,
   LSZ_MODEL_SYNC_MIN_GAP_MS,
   markLszBuiltinSeeded,
-  markLszInviteCodeSet,
   markLszUserModelSelected,
-  normalizeLszInviteCode,
   readLszBuiltinSeeded,
   shouldAutoSyncProviderModels,
 } from "@liveagent/ui/lib/custom/lszCustomization";
@@ -34,7 +31,6 @@ import {
   type SelectedModel,
   updateCustomProviders,
 } from "../settings";
-import { readLszStoredApiKey } from "./lszStoredKey";
 
 function buildFallbackModels(): ProviderModelConfig[] {
   return LSZ_BUILTIN_PROVIDER.fallbackModelIds.map((id) =>
@@ -75,14 +71,7 @@ export async function ensureLszBuiltinProviderSeeded(input: {
   providers: CustomProvider[];
 }): Promise<{ document: KBrainSettingsDocument; providers: CustomProvider[] }> {
   const { document, providers } = input;
-  const current = providers.find((provider) => provider.id === LSZ_BUILTIN_PROVIDER.id);
-  decideLszInvitePending(
-    providers.map((provider) => provider.id),
-    Boolean(
-      current && isLszInviteTarget(current) && (current.apiKeyConfigured || current.apiKey?.trim()),
-    ),
-  );
-  await acceptStoredLszInviteCode(providers);
+  decideLszInvitePending(providers.length);
   const alreadyPresent = providers.some((provider) => provider.id === LSZ_BUILTIN_PROVIDER.id);
   if (alreadyPresent) {
     markLszBuiltinSeeded();
@@ -130,27 +119,6 @@ export async function ensureLszBuiltinProviderSeeded(input: {
   }
 }
 
-/**
- * A built-in provider that already stores a personal invite code (typed into Settings, or saved
- * before the prompt existed) counts as done, so the prompt stops coming back on every launch.
- * Only a missing key or the old shared key, which is not an sk-Lsz code, still asks.
- */
-async function acceptStoredLszInviteCode(providers: readonly CustomProvider[]): Promise<void> {
-  if (!isLszInvitePending()) return;
-  const builtin = providers.find((provider) => provider.id === LSZ_BUILTIN_PROVIDER.id);
-  if (!builtin || !isLszInviteTarget(builtin)) return;
-  let key = builtin.apiKey?.trim() ?? "";
-  if (!key && builtin.apiKeyConfigured) {
-    try {
-      key = await readLszStoredApiKey(builtin.id);
-    } catch {
-      console.warn("LszAgent could not read the stored built-in key");
-      return;
-    }
-  }
-  if (isLszInviteCodeWellFormed(normalizeLszInviteCode(key))) markLszInviteCodeSet();
-}
-
 export class LszInviteTargetError extends Error {
   constructor() {
     super("The built-in provider route has changed");
@@ -172,38 +140,27 @@ export async function persistLszInvite(
   models: ProviderModelConfig[],
 ): Promise<AppSettings> {
   if (!isLszInviteCodeWellFormed(code) || !models.length) throw new Error("Invalid invite");
-  const before = inviteTarget(ref.current.customProviders);
-  const snapshot = JSON.stringify(before);
-  const latest = appProvidersFromKBrain(await loadKBrainProviderSettings());
-  const existing = inviteTarget(latest);
-  const assertUnchanged = () => {
-    if (JSON.stringify(inviteTarget(ref.current.customProviders)) !== snapshot) {
-      throw new LszInviteTargetError();
-    }
+  // Verification runs outside the save queue. A provider added in the meantime
+  // belongs to the user, even if it has exactly the built-in address and ID.
+  const assertFresh = () => {
+    if (ref.current.customProviders.length) throw new LszInviteTargetError();
   };
-  assertUnchanged();
-  if (Boolean(existing) !== Boolean(before)) throw new LszInviteTargetError();
+  assertFresh();
+  const latest = appProvidersFromKBrain(await loadKBrainProviderSettings());
+  assertFresh();
+  if (latest.length) throw new LszInviteTargetError();
 
-  const next = applyLszInviteCode({ ...ref.current, customProviders: latest }, code, models);
+  const next = applyLszInviteCode(ref.current, code, models);
   const target = inviteTarget(next.customProviders);
   if (!target) throw new LszInviteTargetError();
   // Partial settings update: never send unrelated providers, deletes or defaults.
-  const { providers } = kBrainSettingsUpdateFromLegacyProviders(existing ? [existing] : [], [
-    target,
-  ]);
+  const { providers } = kBrainSettingsUpdateFromLegacyProviders([], [target]);
   const saved = await saveKBrainProviderSettings({ providers });
   const confirmed = inviteTarget(appProvidersFromKBrain(saved));
   if (!confirmed?.apiKeyConfigured) throw new Error("Invite not persisted");
-  assertUnchanged();
+  assertFresh();
 
-  const current = ref.current;
-  const safe = { ...confirmed, apiKey: "" };
-  return updateCustomProviders(
-    current,
-    before
-      ? current.customProviders.map((p) => (p.id === safe.id ? safe : p))
-      : [safe, ...current.customProviders],
-  );
+  return updateCustomProviders(ref.current, [{ ...confirmed, apiKey: "" }]);
 }
 
 /** Asks the built-in endpoint for its models with the invite code; rejects an unusable code. */
@@ -221,31 +178,17 @@ export async function verifyLszInviteCode(code: string): Promise<ProviderModelCo
   return models;
 }
 
-/**
- * Stores a verified invite code as the built-in provider's key. An existing built-in provider
- * keeps its model choices; otherwise the provider is created at the top of the list.
- */
+/** Create the default provider without replacing any existing user configuration. */
 export function applyLszInviteCode(
   settings: AppSettings,
   code: string,
   models: ProviderModelConfig[],
 ): AppSettings {
-  const existing = settings.customProviders.find(
-    (provider) => provider.id === LSZ_BUILTIN_PROVIDER.id,
-  );
-  if (existing === undefined) {
-    return updateCustomProviders(settings, [
-      createBuiltinProviderRecord(models, code),
-      ...settings.customProviders,
-    ]);
-  }
-  if (!isLszInviteTarget(existing)) throw new LszInviteTargetError();
-  const synced = reconcileSyncedProviderModels(existing, models) ?? existing;
-  const updated: CustomProvider = { ...synced, apiKey: code, apiKeyConfigured: true };
-  return updateCustomProviders(
-    settings,
-    settings.customProviders.map((provider) => (provider === existing ? updated : provider)),
-  );
+  if (inviteTarget(settings.customProviders)) throw new LszInviteTargetError();
+  return updateCustomProviders(settings, [
+    createBuiltinProviderRecord(models, code),
+    ...settings.customProviders,
+  ]);
 }
 
 /**

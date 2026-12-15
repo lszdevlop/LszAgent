@@ -8,7 +8,6 @@ const iconSetMock = new Proxy({}, { get: () => () => null });
 
 let discoveredModels = [];
 let savedUpdates = [];
-let storedKeys = {};
 let backendProviders = [];
 let saveOverride;
 
@@ -19,13 +18,6 @@ const env = await createDomTestEnv({
       iconSetMock,
     "../kbrain/discoverProviderModels": {
       discoverProviderModels: async (input) => discoveredModels(input),
-    },
-    "./lszStoredKey": {
-      readLszStoredApiKey: async (id) => {
-        const value = storedKeys[id];
-        if (value instanceof Error) throw value;
-        return value ?? "";
-      },
     },
     "../kbrain/providerSettings": {
       appProvidersFromKBrain: (doc) => doc.providers,
@@ -296,34 +288,15 @@ test("invite codes must start with sk-Lsz and contain only key characters", () =
   assert.equal(custom.normalizeLszInviteCode(" sk-Lsz\nabc \t"), "sk-Lszabc");
 });
 
-test("a new invite code replaces the key of an existing built-in provider and keeps model choices", () => {
-  const model = (id) => settingsMod.createProviderModelConfig("codex", id);
-  const builtin = {
-    id: custom.LSZ_BUILTIN_PROVIDER.id,
-    name: "Default API",
-    type: "codex",
-    baseUrl: custom.LSZ_BUILTIN_PROVIDER.baseUrl,
-    isFullUrl: false,
-    apiKey: "",
-    apiKeyConfigured: true,
-    models: [model("a"), model("b")],
-    activeModels: ["a"],
-    reasoning: "off",
-    promptCachingEnabled: true,
-    nativeWebSearchEnabled: true,
-    useSystemProxy: false,
-    usageQuery: settingsMod.getDefaultUsageQueryConfig(),
-  };
-  const before = settingsMod.normalizeSettings({
-    ...settingsMod.getDefaultSettings(),
-    customProviders: [builtin],
-  });
-  const after = sync.applyLszInviteCode(before, "sk-LszNewCode", [model("a"), model("b"), model("c")]);
-  assert.equal(after.customProviders.length, 1);
-  const updated = after.customProviders[0];
-  assert.equal(updated.apiKey, "sk-LszNewCode");
-  assert.equal(updated.apiKeyConfigured, true);
-  assert.deepEqual(updated.activeModels, ["a", "c"], "keeps the user's choice; new models start active");
+test("a pending invite cannot replace a manually configured key or model choices", async () => {
+  const builtin = readyProvider();
+  const current = { ...settingsMod.getDefaultSettings(), customProviders: [builtin] };
+  const snapshot = structuredClone(current);
+  savedUpdates = [];
+  assert.throws(() => sync.applyLszInviteCode(current, makeInvite(), builtin.models), sync.LszInviteTargetError);
+  await assert.rejects(sync.persistLszInvite({ current }, makeInvite(), builtin.models), sync.LszInviteTargetError);
+  assert.deepEqual(current, snapshot);
+  assert.deepEqual(savedUpdates, []);
 });
 
 test("an invite code that lists no models is refused", async () => {
@@ -331,59 +304,60 @@ test("an invite code that lists no models is refused", async () => {
   await assert.rejects(sync.verifyLszInviteCode("sk-LszEmpty"), /no models/);
 });
 
-test("only fresh profiles and built-in provider users are asked for an invite code", () => {
-  const store = new Map();
+function setupStorage(entries = []) {
+  const store = new Map(entries);
   globalThis.localStorage = {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    getItem: (k) => store.get(k) ?? null,
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
   };
-  assert.equal(custom.decideLszInvitePending([]), true, "fresh install");
-  assert.equal(custom.decideLszInvitePending(["lsz-builtin", "own"]), true, "upgrade from shared key");
-  assert.equal(custom.decideLszInvitePending(["own"]), false, "own providers only");
+  return store;
+}
+
+test("only a fresh, unconfigured profile offers invite setup", () => {
+  const store = setupStorage();
+  assert.equal(custom.decideLszInvitePending(0), true);
+  custom.markLszInviteCodeSet();
   assert.equal(custom.isLszInvitePending(), false);
-  custom.decideLszInvitePending([]);
-  custom.markLszInviteCodeSet();
-  assert.equal(custom.isLszInvitePending(), false, "entering a code ends the prompt");
-  assert.equal(custom.decideLszInvitePending(["lsz-builtin"], true), false, "saved credential");
-  assert.equal(custom.decideLszInvitePending(["lsz-builtin"], false), true, "credential was cleared");
-  custom.markLszInviteCodeSet();
-  assert.equal(custom.decideLszInvitePending([]), true, "profile reset despite stale localStorage");
+  assert.equal(custom.decideLszInvitePending(1), false);
+  assert.equal(custom.decideLszInvitePending(0), false, "even after deleting the provider");
+  assert.equal(store.get("lszagent.invite-code-set.v2"), "1");
+
+  for (const marker of ["lszagent.invite-code-set.v1", "lszagent.invite-code-set.v2", "lszagent.builtin-provider-seeded.v1"]) {
+    const previous = setupStorage([[marker, "1"]]);
+    assert.equal(custom.decideLszInvitePending(0), false, marker);
+    assert.equal(previous.get(marker), "1");
+  }
 });
 
-test("a built-in provider that already stores a personal invite code is not asked again", async () => {
-  const store = new Map();
-  globalThis.localStorage = {
-    getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => store.set(k, String(v)),
-    removeItem: (k) => store.delete(k),
-  };
-  const builtin = {
-    id: "lsz-builtin",
-    type: "codex",
-    requestFormat: custom.LSZ_BUILTIN_PROVIDER.requestFormat,
-    baseUrl: custom.LSZ_BUILTIN_PROVIDER.baseUrl,
-    apiKey: "",
-    apiKeyConfigured: true,
-    models: [],
-  };
-  const launch = async () => {
-    await sync.ensureLszBuiltinProviderSeeded({ document: {}, providers: [builtin] });
-    return custom.isLszInvitePending();
-  };
-
-  storedKeys = { "lsz-builtin": "sk-OldSharedKey123" };
-  assert.equal(await launch(), true, "the old shared key still asks");
-  storedKeys = { "lsz-builtin": new Error("backend unavailable") };
-  assert.equal(await launch(), true, "an unreadable key still asks");
-  storedKeys = {};
-  assert.equal(await launch(), true, "an empty key still asks");
-
-  storedKeys = { "lsz-builtin": " sk-LszPersonal42 " };
-  assert.equal(await launch(), false, "a stored personal code is accepted");
-  storedKeys = {};
-  assert.equal(await launch(), false, "and it stays done on the next launch");
-  storedKeys = {};
+test("an existing or edited provider skips invitations even if an older build erased the marker", async () => {
+  const builtin = readyProvider();
+  savedUpdates = [];
+  for (const edit of [
+    {},
+    { apiKey: crypto.randomUUID() },
+    { apiKeyConfigured: false },
+    { baseUrl: "https://other.invalid/v1" },
+    { modelsUrl: "https://other.invalid/models" },
+    { type: "gemini" },
+    { requestFormat: "openai-completions" },
+    { isFullUrl: true },
+    { customHeaders: [{ key: "X-Scope", value: "other" }] },
+    { useSystemProxy: true },
+    { usageQuery: { enabled: true, baseUrl: "https://other.invalid/usage" } },
+    { id: "own" },
+  ]) {
+    setupStorage();
+    const provider = { ...builtin, ...edit };
+    const input = { document: {}, providers: [provider] };
+    const snapshot = structuredClone(input);
+    custom.decideLszInvitePending(0);
+    assert.equal(await sync.ensureLszBuiltinProviderSeeded(input), input);
+    assert.equal(custom.isLszInvitePending(), false);
+    assert.equal(custom.readLszInviteCodeSet(), false, "manual configuration is not verification");
+    assert.deepEqual(input, snapshot);
+  }
+  assert.deepEqual(savedUpdates, []);
 });
 
 function makeInvite() {
@@ -424,14 +398,14 @@ test("startup leaves the built-in endpoint and same-address user providers uncha
 
 test("mismatched invite routes in either settings snapshot prevent a write", async () => {
   const builtin = readyProvider();
-  const ref = { current: { ...settingsMod.getDefaultSettings(), customProviders: [builtin] } };
+  const ref = { current: { ...settingsMod.getDefaultSettings(), customProviders: [] } };
   savedUpdates = [];
   try {
     for (const edit of [
       { baseUrl: "https://other.invalid" },
       { baseUrl: "http://other.invalid/v1" },
       { type: "gemini" },
-      { requestFormat: "openai-chat" },
+      { requestFormat: "openai-completions" },
       { isFullUrl: true },
       { modelsUrl: "https://other.invalid/models" },
       { customHeaders: [{ key: "X-Scope", value: "other" }] },
@@ -446,8 +420,10 @@ test("mismatched invite routes in either settings snapshot prevent a write", asy
       backendProviders = [changed];
       await assert.rejects(sync.persistLszInvite(ref, makeInvite(), builtin.models), sync.LszInviteTargetError);
     }
-    backendProviders = [builtin, builtin];
-    await assert.rejects(sync.persistLszInvite(ref, makeInvite(), builtin.models), sync.LszInviteTargetError);
+    for (const providers of [[builtin], [builtin, builtin], [{ ...builtin, id: "own" }]]) {
+      backendProviders = providers;
+      await assert.rejects(sync.persistLszInvite(ref, makeInvite(), builtin.models), sync.LszInviteTargetError);
+    }
     assert.equal(savedUpdates.length, 0);
   } finally {
     backendProviders = [];
@@ -458,9 +434,9 @@ test("save failures and a concurrent route edit never publish an optimistic invi
   const builtin = readyProvider();
   const own = { ...builtin, id: "mine" };
   const modelList = builtin.models;
-  const initial = { ...settingsMod.getDefaultSettings(), customProviders: [own, builtin] };
+  const initial = { ...settingsMod.getDefaultSettings(), customProviders: [] };
   const ref = { current: initial };
-  backendProviders = [own, builtin];
+  backendProviders = [];
   savedUpdates = [];
   try {
     saveOverride = async () => { throw new Error("offline"); };
@@ -476,11 +452,10 @@ test("save failures and a concurrent route edit never publish an optimistic invi
     assert.equal(ref.current.customProviders[1].baseUrl, "https://other.invalid");
 
     ref.current = initial;
-    saveOverride = async () => ({ providers: [own, builtin] });
+    saveOverride = async () => ({ providers: [builtin] });
     const saved = await sync.persistLszInvite(ref, makeInvite(), modelList);
-    assert.equal(saved.customProviders[1].apiKey, "");
-    assert.equal(saved.customProviders[1].apiKeyConfigured, true);
-    assert.deepEqual(saved.customProviders[0], own);
+    assert.equal(saved.customProviders[0].apiKey, "");
+    assert.equal(saved.customProviders[0].apiKeyConfigured, true);
     for (const update of savedUpdates) {
       assert.deepEqual(Object.keys(update), ["providers"]);
       assert.deepEqual(update.providers.map((p) => p.id), [builtin.id]);
@@ -501,10 +476,28 @@ test("ordinary settings writes do not move a stored invite to a different route"
   assert.equal(custom.isLszInviteTarget(fromBackend), true);
   const write = (p) => api.kBrainSettingsUpdateFromLegacyProviders([fromBackend], [p]).providers[0];
   const edit = { ...fromBackend, baseUrl: "https://other.invalid" };
-  assert.throws(() => write(edit), /Clear/);
-  assert.throws(() => write({ ...edit, apiKeyConfigured: undefined }), /Clear/);
-  assert.throws(() => write({ ...edit, apiKey: makeInvite() }), /Clear/);
-  assert.equal(write({ ...edit, apiKeyConfigured: false }).clearApiKey, true);
+  for (const apiKeyConfigured of [true, false, undefined]) {
+    const changed = write({ ...edit, apiKeyConfigured });
+    assert.equal(changed.baseUrl, edit.baseUrl);
+    assert.equal(changed.clearApiKey, true);
+    assert.equal("apiKey" in changed, false);
+  }
+  for (const apiKey of [crypto.randomUUID(), makeInvite()]) {
+    const changed = write({ ...edit, apiKey });
+    assert.equal(changed.apiKey, apiKey, "explicitly entered keys are unrestricted");
+    assert.equal("clearApiKey" in changed, false);
+  }
+  for (const change of [
+    { requestFormat: "openai-completions" },
+    { customHeaders: [{ key: "X-Scope", value: "other" }] },
+    { useSystemProxy: true },
+    { usageQuery: { ...fromBackend.usageQuery, enabled: true } },
+  ]) {
+    const changed = write({ ...fromBackend, ...change });
+    assert.equal("apiKey" in changed || "clearApiKey" in changed, false);
+  }
+  const customized = api.kBrainSettingsUpdateFromLegacyProviders([edit], [edit]).providers[0];
+  assert.equal("apiKey" in customized || "clearApiKey" in customized, false);
   const saved = write(fromBackend);
   assert.equal(saved.baseUrl, custom.LSZ_BUILTIN_PROVIDER.baseUrl);
   assert.equal("apiKey" in saved || "clearApiKey" in saved, false);
