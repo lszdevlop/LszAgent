@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-13",
-  "generatedAt": "2026-12-13T02:02:24.987Z",
+  "snapshotDate": "2026-12-15",
+  "generatedAt": "2026-12-15T14:23:27.510Z",
   "generator": {
-    "commit": "3147d9b925e47f6ad529d0bf4d75bfe84ebbd261",
+    "commit": "919139b8255cc2edee04dd15ae225a5152367aec",
     "sources": [
       "https://raw.githubusercontent.com/openai/codex/main/codex-rs/models-manager/models.json",
       "https://models.dev/api.json"
@@ -2158,6 +2158,23 @@
     ],
     "minimax": [
       {
+        "id": "DeepSeek-Flash",
+        "contextWindow": 1000000,
+        "maxOutputToken": 393216,
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "thinking": {
+          "levels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "off": true
+        }
+      },
+      {
         "id": "MiniMax-M2",
         "contextWindow": 204800,
         "maxOutputToken": 131072,
@@ -2271,7 +2288,28 @@
         "maxOutputToken": 262144,
         "inputModalities": [
           "text",
-          "image"
+          "image",
+          "video"
+        ],
+        "thinking": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "off": false
+        }
+      },
+      {
+        "id": "MiniMax-M4-Highspeed",
+        "contextWindow": 1000000,
+        "maxOutputToken": 262144,
+        "inputModalities": [
+          "text",
+          "image",
+          "video"
         ],
         "thinking": {
           "levels": [
@@ -3203,5 +3241,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "63ff39e5f91503f4cea16f2c686327faf30b0fd7223fcaa5138a91f0ba1dfe3a"
+  "sha256": "68fab6c942686307c760b97ba13e8acb2800d7a810ac956c64fa645e35b440fc"
 }
