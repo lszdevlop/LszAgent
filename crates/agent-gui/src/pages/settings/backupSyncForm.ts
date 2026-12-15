@@ -22,7 +22,7 @@ export type PresetId = "jianguoyun" | "nextcloud" | "synology" | "custom";
 export const SYNC_PRESETS: { id: Exclude<PresetId, "custom">; url: string }[] = [
   { id: "jianguoyun", url: "https://dav.jianguoyun.com/dav/" },
   { id: "nextcloud", url: "https://server/remote.php/dav/files/USER/" },
-  { id: "synology", url: "http://nas-ip:5005/" },
+  { id: "synology", url: "https://nas-ip:5006/" },
 ];
 
 /**
