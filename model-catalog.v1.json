@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "snapshotDate": "2026-12-16",
-  "generatedAt": "2026-12-16T08:47:39.811Z",
+  "generatedAt": "2026-12-16T21:22:07.798Z",
   "generator": {
     "commit": "919139b8255cc2edee04dd15ae225a5152367aec",
     "sources": [
@@ -2726,7 +2726,7 @@
       {
         "id": "qwen-plus-character",
         "contextWindow": 32768,
-        "maxOutputToken": 4096,
+        "maxOutputToken": 8192,
         "inputModalities": [
           "text"
         ]
@@ -3273,5 +3273,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "c4e1f45b896e34181bfdadaaeeabaa2af72fbee40b947ce7666f54273dbb82ca"
+  "sha256": "abcef902ffba1b9a7f494a41722bd87177056520d3170c445ae950bea7219d89"
 }
