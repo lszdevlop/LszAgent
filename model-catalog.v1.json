@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-15",
-  "generatedAt": "2026-12-15T14:23:27.510Z",
+  "snapshotDate": "2026-12-16",
+  "generatedAt": "2026-12-16T08:47:39.811Z",
   "generator": {
     "commit": "919139b8255cc2edee04dd15ae225a5152367aec",
     "sources": [
@@ -2541,6 +2541,38 @@
         }
       },
       {
+        "id": "deepseek-v4.1-flash-1214",
+        "contextWindow": 1000000,
+        "maxOutputToken": 393216,
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "thinking": {
+          "levels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "off": true
+        }
+      },
+      {
+        "id": "glm-5.2-fast-preview",
+        "contextWindow": 1000000,
+        "maxOutputToken": 131072,
+        "inputModalities": [
+          "text"
+        ],
+        "thinking": {
+          "levels": [
+            "high",
+            "max"
+          ],
+          "off": true
+        }
+      },
+      {
         "id": "glm-5.3-prime",
         "contextWindow": 1000000,
         "maxOutputToken": 131072,
@@ -3241,5 +3273,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "68fab6c942686307c760b97ba13e8acb2800d7a810ac956c64fa645e35b440fc"
+  "sha256": "c4e1f45b896e34181bfdadaaeeabaa2af72fbee40b947ce7666f54273dbb82ca"
 }
