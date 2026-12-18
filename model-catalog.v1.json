@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-16",
-  "generatedAt": "2026-12-16T21:22:07.798Z",
+  "snapshotDate": "2026-12-18",
+  "generatedAt": "2026-12-18T22:24:26.477Z",
   "generator": {
     "commit": "919139b8255cc2edee04dd15ae225a5152367aec",
     "sources": [
@@ -833,6 +833,28 @@
             "low",
             "medium",
             "high"
+          ],
+          "off": false
+        }
+      },
+      {
+        "id": "gemini-helium",
+        "contextWindow": 1048576,
+        "maxOutputToken": 65536,
+        "inputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video",
+          "pdf"
+        ],
+        "thinking": {
+          "levels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
           ],
           "off": false
         }
@@ -2504,6 +2526,22 @@
           ],
           "off": true
         }
+      },
+      {
+        "id": "LongCat-2.6-Flash-Preview",
+        "contextWindow": 1048576,
+        "maxOutputToken": 262144,
+        "inputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "thinking": {
+          "levels": [
+            "high"
+          ],
+          "off": true
+        }
       }
     ],
     "alibaba": [
@@ -3273,5 +3311,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "abcef902ffba1b9a7f494a41722bd87177056520d3170c445ae950bea7219d89"
+  "sha256": "103d39be371d7b15adc785cf4a26f62df3675e2d0ab70296086d9c8b50dc4d1a"
 }
