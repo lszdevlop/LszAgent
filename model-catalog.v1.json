@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-18",
-  "generatedAt": "2026-12-18T22:24:26.477Z",
+  "snapshotDate": "2026-12-22",
+  "generatedAt": "2026-12-22T00:58:42.954Z",
   "generator": {
     "commit": "919139b8255cc2edee04dd15ae225a5152367aec",
     "sources": [
@@ -265,6 +265,26 @@
         }
       },
       {
+        "id": "claude-opus-5-6",
+        "contextWindow": 1000000,
+        "maxOutputToken": 128000,
+        "inputModalities": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "thinking": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "off": true
+        }
+      },
+      {
         "id": "claude-sonnet-4-6",
         "contextWindow": 1000000,
         "maxOutputToken": 128000,
@@ -305,6 +325,26 @@
       },
       {
         "id": "claude-sonnet-5-5",
+        "contextWindow": 1000000,
+        "maxOutputToken": 128000,
+        "inputModalities": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "thinking": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "off": true
+        }
+      },
+      {
+        "id": "claude-sonnet-5-6",
         "contextWindow": 1000000,
         "maxOutputToken": 128000,
         "inputModalities": [
@@ -1809,7 +1849,7 @@
       },
       {
         "id": "glm-4.5v",
-        "contextWindow": 64000,
+        "contextWindow": 65536,
         "maxOutputToken": 16384,
         "inputModalities": [
           "text",
@@ -3311,5 +3351,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "103d39be371d7b15adc785cf4a26f62df3675e2d0ab70296086d9c8b50dc4d1a"
+  "sha256": "0a5d98fc0998e2d086f6d642b11b36126fa11ac754958224917cf27e1b7df95b"
 }
