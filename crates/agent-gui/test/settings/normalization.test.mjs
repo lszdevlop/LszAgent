@@ -91,8 +91,8 @@ test("codex provider normalization strips route suffixes and keeps only configur
     type: "codex",
     baseUrl: " https://api.openai.com/v1/responses/ ",
     apiKey: " key ",
-    models: [" gpt-5.2 ", "gpt-5.2", { id: "gpt-5-mini", contextWindow: "64000", maxTokens: "4096" }],
-    activeModels: ["missing", "gpt-5.2", "gpt-5.2"],
+    models: [" gpt-5.2-pro ", "gpt-5.2-pro", { id: "gpt-5.4-mini", contextWindow: "64000", maxTokens: "4096" }],
+    activeModels: ["missing", "gpt-5.2-pro", "gpt-5.2-pro"],
     requestFormat: "not-valid",
     reasoning: "xhigh",
     promptCachingEnabled: true,
@@ -107,10 +107,10 @@ test("codex provider normalization strips route suffixes and keeps only configur
   assert.equal(provider.promptCachingEnabled, true);
   assert.equal(provider.promptCacheHintMode, "auto");
   assert.equal(provider.nativeWebSearchEnabled, false);
-  assert.deepEqual(provider.activeModels, ["gpt-5.2"]);
+  assert.deepEqual(provider.activeModels, ["gpt-5.2-pro"]);
   assert.deepEqual(
     provider.models.map((model) => model.id),
-    ["gpt-5.2", "gpt-5-mini"],
+    ["gpt-5.2-pro", "gpt-5.4-mini"],
   );
   assert.equal(provider.models[0].contextWindow, 400_000);
   assert.equal(provider.models[0].maxOutputToken, 128_000);
@@ -3097,6 +3097,7 @@ test("cross-provider models resolve real catalog limits instead of provider fall
   );
   const glmUnderCodex = settings.getProviderModelDefaults("codex", "glm-4.7");
   assert.deepEqual(pickLimits(glmUnderCodex), catalogLimits("zhipuai", "glm-4.7"));
+  assert.notDeepEqual(pickLimits(glmUnderCodex), modelCatalog.PROVIDER_FALLBACK_LIMITS.codex);
   // 混合大小写目录 id（MiniMax-M2.1）：小写配置经索引小写别名命中。
   assert.equal(settings.getProviderModelDefaults("codex", "minimax-m2.1").contextWindow, 204_800);
   // 全目录未收录的模型仍吃本供应商兜底值。

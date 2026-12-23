@@ -15,7 +15,13 @@ import {
 } from "@liveagent/ui/components/ui/dialog";
 import { useLocale } from "@liveagent/ui/i18n/index";
 import { LSZ_DISABLE_API_KEY_REVEAL } from "@liveagent/ui/lib/custom/lszCustomization";
+import type {
+  ProviderProbeInput,
+  ProviderProbeResult,
+} from "@liveagent/ui/lib/diagnostics/probeResults";
+import { supportsProviderProbe } from "@liveagent/ui/lib/kbrain/health";
 import type { CustomHeader } from "@liveagent/ui/lib/providers/customHeaders";
+import { parseProviderProbeResult } from "@liveagent/ui/lib/providers/providerProbe";
 import { cn } from "@liveagent/ui/lib/shared/utils";
 import {
   createDraftModelConfig,
@@ -43,6 +49,31 @@ import {
 import type { SetSettingsFn } from "../pages/settings/types";
 
 export { discoverProviderModels };
+
+const PROVIDER_PROBE_HEALTH_TIMEOUT_MS = 5_000;
+
+/**
+ * Runs K-brain's connectivity probe on a provider draft. The body is the model
+ * discovery draft plus the model for the chat step; failed steps come back
+ * inside the result, only a refused or unreachable request throws. A backend
+ * without the route rejects with `code: "provider_probe_unsupported"`.
+ */
+export async function probeProvider(input: ProviderProbeInput): Promise<ProviderProbeResult> {
+  return parseProviderProbeResult(
+    await createKBrainClient().probeProvider(input.providerId, input),
+  );
+}
+
+/**
+ * Whether the connected backend serves the probe (capability `provider_probe`).
+ * Resolves only for an answer from the backend; a health read that fails or
+ * times out rejects, so "not supported" is never guessed.
+ */
+export async function providerProbeAvailable(): Promise<boolean> {
+  return supportsProviderProbe(
+    await createKBrainClient().getHealth(AbortSignal.timeout(PROVIDER_PROBE_HEALTH_TIMEOUT_MS)),
+  );
+}
 
 export const providerCredentialsRedacted = true;
 

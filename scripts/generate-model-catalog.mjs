@@ -82,11 +82,11 @@ const SECTIONS = [
   { key: "moonshotai", sources: ["moonshotai-cn", "moonshotai"], min: 3 },
   { key: "minimax", sources: ["minimax-cn", "minimax"], min: 5 },
   { key: "stepfun", sources: ["stepfun"], min: 4 },
-  // models.dev retired the MiMo v2.5 entries. All three v2.6 variants remain.
+  // models.dev 下架 MiMo V2.5 后，xiaomi 分区只剩三款 V2.6 文本模型。
   { key: "xiaomi", sources: ["xiaomi"], min: 3 },
   { key: "longcat", sources: ["longcat"], min: 1 },
   { key: "alibaba", sources: ["alibaba-cn", "alibaba"], min: 40 },
-  // Coding Plan now lists only tc-code-latest. The HY models live under Token Plan.
+  // Coding Plan 只剩 tc-code-latest，另从 Token Plan 收录混元系列。
   { key: "tencent", sources: ["tencent-coding-plan", "tencent-token-plan"], min: 4 },
 ];
 
@@ -98,7 +98,8 @@ const SECTIONS = [
 // which would otherwise silently strip modality data from every entry.
 const SENTINELS = [
   { section: "anthropic", id: "claude-sonnet-4-6", level: "high", off: true, inputModality: "image" },
-  { section: "openai", id: "gpt-5.2", level: "xhigh", off: true },
+  // 用仍由 models.dev 单独提供的条目检查推理强度和关闭选项。
+  { section: "openai", id: "gpt-5.4", level: "xhigh", off: true },
   // 272k Codex input budget + 128k models.dev output = 400k total window.
   // Fails when either upstream changes semantics or Codex lifts the default
   // session budget — both require re-evaluating the merge conversion above.
@@ -404,8 +405,8 @@ function extractSection(section, upstream, claimedLower, codexModels) {
       fail(`section ${section.key}: source ${source} missing models map`);
     }
     for (const [id, model] of Object.entries(rawModels)) {
-      // Use Token Plan only for Tencent's HY family. Its reseller aliases
-      // otherwise shadow dated IDs handled by the original provider.
+      // Only include Tencent's HY models from Token Plan. Reseller aliases
+      // can shadow dated IDs handled by the original provider.
       if (source === "tencent-token-plan" && !/^hy\d/i.test(id)) continue;
       // The formal DeepSeek provider uses the native Responses API. Keep its
       // catalog aligned with the models that DeepSeek documents for that API;

@@ -252,3 +252,46 @@ test("a previously customized default provider can refresh with its own saved ke
     await view.close();
   }
 });
+
+test("the connection probe cannot reuse a hidden default key at a new destination", async () => {
+  const view = await open(builtin);
+  try {
+    assert.equal(vm.probeInput.providerId, builtin.id);
+    assert.equal(vm.probeInput.apiKey, "");
+    await env.act(async () => vm.setBaseUrl(otherUrl));
+    assert.equal(vm.probeInput.baseUrl, otherUrl);
+    assert.equal(vm.probeInput.providerId, undefined);
+    assert.equal(vm.probeInput.apiKey, "");
+    await env.act(async () => vm.setBaseUrl(builtin.baseUrl));
+    assert.equal(vm.probeInput.providerId, builtin.id, "reverting restores the original route");
+
+    await env.act(async () => vm.setModelsUrl(otherUrl + "/models"));
+    assert.equal(vm.probeInput.providerId, undefined);
+    assert.equal(vm.probeInput.apiKey, "");
+    await env.act(async () => vm.setModelsUrl(""));
+    assert.equal(vm.probeInput.providerId, builtin.id);
+
+    await env.act(async () => vm.setUsageQuery((current) => ({ ...current, baseUrl: otherUrl })));
+    assert.equal(vm.probeInput.providerId, undefined);
+    assert.equal(vm.probeInput.apiKey, "");
+  } finally {
+    await view.close();
+  }
+});
+
+test("the connection probe uses the replacement key in the unsaved draft", async () => {
+  const view = await open(builtin);
+  try {
+    const key = crypto.randomUUID();
+    await env.act(async () => {
+      vm.setBaseUrl(otherUrl);
+      vm.setApiKey(key);
+    });
+    assert.equal(vm.probeInput.baseUrl, otherUrl);
+    assert.equal(vm.probeInput.providerId, undefined);
+    assert.equal(vm.probeInput.apiKey, key);
+    assert.equal(vm.fetchError, null);
+  } finally {
+    await view.close();
+  }
+});

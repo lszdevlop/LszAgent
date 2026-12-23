@@ -8,7 +8,7 @@
 
 合并上游时保持 `catalogLive.ts` 和 Gateway 的 `internal/config/config.go` 默认指向 `lszdevlop/LszAgent` 的 `data/model-catalog` 分支。此目录只提供模型能力和限额，供应商列表仍用各自的接口。
 
-`scripts/generate-model-catalog.mjs` 对 Xiaomi 至少要求三个模型。Tencent 除原 Coding Plan 外从 Token Plan 补充 HY 系列，避免引入转售别名。OpenAI 以 GPT-5.2 检查可关闭思考的模型。遇到分区异常先检查原始数据，再更新对应的完整性测试。
+`scripts/generate-model-catalog.mjs` 对 Xiaomi 至少要求三个模型。Tencent 除原 Coding Plan 外从 Token Plan 补充 HY 系列，避免引入转售别名。腾讯分区至少四项。OpenAI 以 GPT-5.4 检查可关闭思考的模型。遇到分区异常先检查原始数据，再更新对应的完整性测试。
 
 ## 一、定制模块与职责
 
@@ -44,10 +44,11 @@
 | 非翻译的界面字面量 | `agent-ui`：`ChatHistorySidebar.tsx`（WebUI 侧边栏品牌）、`AssistantReplyShareDialog.tsx`（分享图署名）<br>`agent-gui`：`useProjectTerminals.tsx`、`useSendChatTurn.ts`（报错文案）、`test/i18n/cjk-literal-allowlist.json`<br>`agent-gateway/web`：`index.html`、`app/constants.ts`、`lib/chatUi.ts`、`pages/{Login,SharedHistory,StatusDashboard}Page.tsx`<br>`src-tauri`：`commands/planning.rs`（日程测试通知标题）、`settings/backup_io.rs`（导出对话框文件类型）、`settings/cherry_import.rs`（导入提示） | 直接把字面量 `LiveAgent` 换成 `LszAgent`，行数不变（其中 `useSendChatTurn.ts`、`StatusDashboardPage.tsx`、`ChatHistorySidebar.tsx` 正卡在行数上限，不能加 import）。**刻意不改**：发给模型的提示词和工具说明、`<LiveAgentSkillFileRules>` 等标签、MCP `clientInfo`/`hostInfo`、`User-Agent`、字体名、诊断包标题（上游测试校验）、CC Switch 里的「LiveAgent」应用类型、日志 |
 | 禁用小眼睛查看明文 Key | `crates/agent-ui/src/pages/settings/{ProviderCredentialRow,ProviderModal,ProviderModalView,SttSection}.tsx`<br>`crates/agent-gui/src/agent-ui-adapters/providerSettings.tsx` | 依据 `LSZ_DISABLE_API_KEY_REVEAL` 隐藏眼睛按钮、锁定 `type="password"` 并拦截 `revealStoredProviderApiKey` |
 | 邀请码验证和保存 | `crates/agent-gui/src/App.tsx`、`crates/agent-gui/src/lib/custom/{LszInviteCodeDialog.tsx,lszProviderSync.ts}` | 保留 `saveInvite` 的串行保存和失败回传。仅当后端确认凭据后才写完成标记。 |
-| 设置页改址和预览 | `crates/agent-ui/src/pages/settings/ProviderModal.tsx`、`crates/agent-gui/src/lib/kbrain/providerSettings.ts` | 编辑默认接口无需先清除邀请码。新地址可同次填入新 Key。合并后同时验证桌面端与 WebUI 的预览、刷新和保存。 |
+| 设置页改址和预览 | `crates/agent-ui/src/pages/settings/ProviderModal.tsx`、`crates/agent-gui/src/lib/kbrain/providerSettings.ts` | 编辑默认接口无需先清除邀请码。新地址可同次填入新 Key。新目标的模型发现和连接测试均省略旧 providerId，防止后端复用隐藏 Key。核对用量查询、刷新和保存。 |
 | 内置接口与模型同步 | `crates/agent-gui/src/lib/settings/storage.ts`、`crates/agent-gui/src/App.tsx`、`crates/agent-gui/src-tauri/src/services/kbrain_backend.rs` | 检查初始化、定时同步和 `custom::prepare_kbrain_backend_dir`。当前沿用原接口，已有用户配置不自动换址。 |
 | 更新公告不自动弹出 | `crates/agent-gui/src/App.tsx` | `useReleaseAnnouncementController` 的 `enabled` 前加 `LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT &&`；公告会盖住邀请码弹窗并把它点掉。手动查看（设置 → 关于）不受影响 |
 | 在线自动更新 | `crates/agent-gui/src-tauri/src/{custom.rs,commands/app/update.rs}`<br>`crates/agent-gui/src-tauri/tauri.conf.json`、`tauri.*.release.conf.json`<br>`crates/agent-gui/src/{App.tsx,pages/settings/AboutSection.tsx}` | 复用官方在线更新检测与安装规则，更新源指向公开仓库 `lszdevlop/LszAgent`，内置独立 Minisign 公钥验签并自动发布 `latest.json` |
+| Android 独立版 | `crates/agent-mobile/android/app`、`crates/agent-mobile/test/android-smoke.mjs`、`scripts/release/build-android-release.sh` | 保留包名 `com.lszdevlop.lszagent`、中英文品牌和独立签名证书指纹。调试包后缀为 `.debug`。Kotlin 命名空间、协议字段和 WebView 用户代理与上游兼容。 |
 | CI 自动构建安装包 | `.github/workflows/desktop-release.yml` | 产物名统一为 `LszAgent-*`，自动签名更新包并上传 `latest.json` 在线更新清单 |
 
 ---
@@ -77,6 +78,6 @@ node --test crates/agent-gui/test/custom/lsz-customization.test.mjs \
 
 ## 四、发版状态与发布入口
 
-[v2.0.47](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.47) 包含可选的首次配置和模型目录更新修复，基于 LiveAgent v2.0.44。常规分支推送不会生成安装包。正式发布使用 [Desktop Release](../.github/workflows/desktop-release.yml)，推送版本标签也会触发 [Gateway Docker](../.github/workflows/gateway-docker.yml)。
+[v2.0.48](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.48) 合并上游 LiveAgent 至 `29cc1862`。常规 CI 和 [Mobile](../.github/workflows/mobile.yml) 用于验证。正式发布使用 [Desktop Release](../.github/workflows/desktop-release.yml)，同一标签还会触发 [Gateway Docker](../.github/workflows/gateway-docker.yml)。[版本说明](releases/v2.0.48.md)同时用于发布页和桌面更新。
 
 获准发版后，按[交接文档第 4.3 节](LSZAGENT_HANDOFF.md)核对新版本号和目标提交，只推送本次版本标签。私有构建如内置凭据，不得公开上传相关安装包。

@@ -1,17 +1,23 @@
 # LszAgent 项目完整交接文档（Handoff Guide）
 
 > [!IMPORTANT]
-> **2026-12-15 · [v2.0.47](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.47)**　基于 LiveAgent v2.0.44。邀请码只用于首次快捷配置。已有模型服务的用户可直接编辑接口和 Key。本版也包含模型目录刷新修复。
+> **2026-12-23 · [v2.0.48](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.48)**　基于 LiveAgent v2.0.46，合并至 [上游主分支 29cc1862](https://github.com/Stack-Cairn/LiveAgent/commit/29cc1862ce1ec385bbbfdf0f1cbc1b4b4cc5f3be)。新增 Android 独立版和连接诊断。见[更新说明](releases/v2.0.48.md)。
 
 ## 模型目录维护
 
-v2.0.47 的桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分支。客户端保留自定义来源、缓存和内置快照。排查刷新时同时检查 Publish Model Catalog 与 Update Model Catalog 的生成步骤。
+桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分支。客户端保留自定义来源、缓存和内置快照。v2.0.48 内置 13 个分区、202 条模型元数据。小米下限 3 条，腾讯下限 4 条。排查刷新时同时检查 Publish Model Catalog 与 Update Model Catalog 的生成步骤。
 
 ## 当前进度与接手顺序
 
 1. 核对当前工作区、`origin/main` 和目标标签。查看 [Desktop Release](https://github.com/lszdevlop/LszAgent/actions/workflows/desktop-release.yml) 和 [在线更新清单](https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.json) 确认发布状态。
 2. 保留第 1 节的默认 Base URL。L02 的 HTTPS 切换已撤回，明文传输风险仍在。
 3. 合并上游前先看[定制说明](LSZAGENT_CUSTOMIZATION.md)和第 4.1 节。重点检查共享设置页、桌面端保存队列和 K-brain 写入。
+
+### v2.0.48 回归要点
+
+- 桌面端沿用下方 v2.0.47 回归项。连接测试、发现模型和用量查询都要验证新地址不会使用旧的隐藏 Key，撤销地址编辑可以继续使用原设置。
+- Android 运行本地 K-brain 和 Gateway，使用 WebUI 的模型服务设置。正式包 `com.lszdevlop.lszagent` 与调试包分开安装。验证中英文启动页、通知、聊天、命令执行、进程恢复和重启。iOS 只测试源码及模拟器构建。
+- 发版前检查 Mobile、CI、Desktop E2E。对照 [Android 签名配置](operations/deployment.md) 及 `scripts/release/build-android-release.sh` 校验证书、版本、包名和内置程序。已有用户更新必须沿用原证书。
 
 ### v2.0.47 回归要点
 
@@ -36,7 +42,7 @@ v2.0.47 的桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分�
 
 | 资产项 | 详情 |
 | --- | --- |
-| **软件品牌名称** | `LszAgent`（本版 `v2.0.47`，基于上游 LiveAgent `v2.0.44`。版本历史见第 6 节） |
+| **软件品牌名称** | `LszAgent`（本版 `v2.0.48`，上游基线 `29cc1862`。版本历史见第 6 节） |
 | **GitHub 仓库（`origin`）** | https://github.com/lszdevlop/LszAgent （Public 公开仓库，同时作为在线自动更新源，默认分支：`main`） |
 | **上游开源仓库（`upstream`）** | https://github.com/Stack-Cairn/LiveAgent.git |
 | **正式 Release 下载页** | [查看最新正式版](https://github.com/lszdevlop/LszAgent/releases/latest) |
@@ -56,20 +62,21 @@ v2.0.47 的桌面端和 Gateway 默认读取本仓库 `data/model-catalog` 分�
 
 ---
 
-## 2. 安装包清单（v2.0.47）
+## 2. 安装包清单（v2.0.48）
 
-请以 [GitHub Release](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.47) 上的实际文件和大小为准。在线更新还会用到 `latest.json` 和 macOS 的 `.app.tar.gz` 更新包。
+请以 [GitHub Release](https://github.com/lszdevlop/LszAgent/releases/tag/v2.0.48) 上的实际文件和大小为准。在线更新还会用到 `latest.json` 和 macOS 的 `.app.tar.gz` 更新包。
 
 | 平台 | 产物文件 | 使用备注 |
 | --- | --- | --- |
-| **Windows x64** | [LszAgent-v2.0.47-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Windows-x64-Setup.exe) | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
-| **Windows x64** | [LszAgent-v2.0.47-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Windows-x64.msi) | 企业部署 MSI 安装包 |
-| **Windows x64** | [LszAgent-v2.0.47-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Windows-x64-portable.zip) | 免安装便携压缩包 |
-| **macOS (Apple Silicon)** | [LszAgent-v2.0.47-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-macOS-aarch64.dmg) | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
-| **macOS (Intel)** | [LszAgent-v2.0.47-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-macOS-x64.dmg) | 同上 |
-| **Linux x64** | [LszAgent-v2.0.47-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Linux-x86_64.AppImage) | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
-| **Linux x64** | [LszAgent-v2.0.47-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Linux-x86_64.deb) | Debian / Ubuntu 原生包 |
-| **Linux x64** | [LszAgent-v2.0.47-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.47/LszAgent-v2.0.47-Linux-x86_64.rpm) | RHEL / Fedora / Rocky 原生包 |
+| **Windows x64** | [LszAgent-v2.0.48-Windows-x64-Setup.exe](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Windows-x64-Setup.exe) | 主力安装包（内置在线自动更新）；无 Windows 代码签名，SmartScreen 拦截时点「更多信息 → 仍要运行」 |
+| **Windows x64** | [LszAgent-v2.0.48-Windows-x64.msi](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Windows-x64.msi) | 企业部署 MSI 安装包 |
+| **Windows x64** | [LszAgent-v2.0.48-Windows-x64-portable.zip](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Windows-x64-portable.zip) | 免安装便携压缩包 |
+| **macOS (Apple Silicon)** | [LszAgent-v2.0.48-macOS-aarch64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-macOS-aarch64.dmg) | 未配置苹果开发者证书，首次打开若遇拦截请执行：`xattr -cr /Applications/LszAgent.app` |
+| **macOS (Intel)** | [LszAgent-v2.0.48-macOS-x64.dmg](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-macOS-x64.dmg) | 同上 |
+| **Linux x64** | [LszAgent-v2.0.48-Linux-x86_64.AppImage](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Linux-x86_64.AppImage) | 基于 Ubuntu 22.04 (`GLIBC <= 2.35`) 构建，兼容 Ubuntu 22.04+ / Debian 12+ |
+| **Linux x64** | [LszAgent-v2.0.48-Linux-x86_64.deb](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Linux-x86_64.deb) | Debian / Ubuntu 原生包 |
+| **Linux x64** | [LszAgent-v2.0.48-Linux-x86_64.rpm](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Linux-x86_64.rpm) | RHEL / Fedora / Rocky 原生包 |
+| **Android ARM64** | [LszAgent-v2.0.48-Android-arm64.apk](https://github.com/lszdevlop/LszAgent/releases/download/v2.0.48/LszAgent-v2.0.48-Android-arm64.apk) | Android 8 起，独立签名。后续同包名、同证书覆盖安装。 |
 
 ---
 
@@ -178,15 +185,14 @@ K-brain 版本变化时，到 Stack-Cairn/K-brain 比较两个 `sourceRevision`�
 ```bash
 # 版本号需符合语义化版本（vX.Y.Z），Desktop Release 会自动签名更新产物并上传 latest.json
 # 已安装旧版 LszAgent 的客户端会自动从 lszdevlop/LszAgent/releases.atom 检测到新版本并提示一键更新
+# 提交标签前准备 docs/releases/<版本标签>.md，工作流会同时用于发布页和 latest.json
 git tag -a "$VERSION" -m "LszAgent $VERSION (based on upstream LiveAgent $UPSTREAM_VERSION)"
 git push origin "refs/tags/$VERSION"    # 只推送本次标签
 
-# 发版完成后：工作流生成的 Release 说明是空的，补上基于哪个上游版本和本版改动
-gh release edit "$VERSION" -R lszdevlop/LszAgent --notes-file notes.md
 # 确认在线更新清单已指向新版本
 curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.json | jq -r .version
 ```
-推一个 `v*` 标签会同时触发 **Desktop Release**（约 20 分钟，四个平台）和 **Gateway Docker** 两个工作流。
+推一个 `v*` 标签会同时触发 **Desktop Release**（桌面端及 Android ARM64）和 **Gateway Docker** 两个工作流。
 服务器上装了 Rust（rustup），可以本地跑 `cargo test --lib`（在 `crates/agent-gui/src-tauri` 下）。主包 `liveagent` 编译时单个 rustc 要近 3 GB 内存，在小内存机器上要关掉调试信息和增量编译、只开一个任务，并用 cgroup 限内存，超了只杀编译不拖垮机器：
 `systemd-run --scope -E CARGO_PROFILE_DEV_DEBUG=0 -E CARGO_PROFILE_TEST_DEBUG=0 -E CARGO_INCREMENTAL=0 -p MemoryMax=3300M -p MemorySwapMax=0 cargo test --lib -j 1`。
 不要和其他测试同时跑。也可以交给 CI：`ci.yml` 在推送 `main` 和 PR 时会跑 Rust。
@@ -229,6 +235,7 @@ curl -sL https://github.com/lszdevlop/LszAgent/releases/latest/download/latest.j
 | v2.0.45 | 2026-12-10 | LiveAgent v2.0.44（`c7035eeb`） | 合并上游 41 个提交（合并提交 `471ce47a`，无冲突）：子会话（模型开子会话、回报父会话）、会话职位与职位调度、子会话审批回到发起端、职位头像图标、K-brain 0.107.54（`acdf3ac7`，`config.json` 只多了一个可选的搜索服务值 `tinyfish`，结构没变）。另含两个本地修复：更新公告不再自己弹出（`8deb5f53`）、已存个人 Key 的老用户不再被问邀请码（`24729189`）。2026-12-10 验证：静态门禁 7 项、定制单测 21 项、WebUI 1033 项、GUI 752 个文件 5183 项（0 失败、14 跳过）、Rust `--lib` 1386 项全部通过；7 个与上游都改过的文件里定制都保留了。同时修好 Gateway 的 3 个 Go 测试（`9b749d57`）：11-30 把网页标题改成 LszAgent Gateway 后它们一直在查旧标题，CI 的 Gateway 项从那时起每次都失败，这次起 CI 全绿 |
 | v2.0.46 | 2026-12-12 | LiveAgent v2.0.44（`c7035eeb`） | 代码审查第一批修复（`d46f02b6`）：L01 邀请码只发给「默认接口」原地址，地址、请求头、代理或用量查询被改过时拒绝使用并提示恢复；L05 后端确认保存后才标记邀请码已设置，失败可重试；邀请码输入框改密码样式。邀请码标记升到 v2，老用户靠已保存的 Key 自动识别。L02（改 HTTPS）撤回。CI #15、Desktop E2E #26 通过 |
 | v2.0.47 | 2026-12-15 | LiveAgent v2.0.44（`c7035eeb`） | 邀请码改为首次快捷配置，允许直接编辑默认接口和 Key。包含模型目录刷新修复（`3147d9b9`）。 |
+| v2.0.48 | 2026-12-23 | LiveAgent v2.0.46 后主分支（`29cc1862`） | K-brain v0.107.56、独立签名的 Android ARM64、连接诊断、超时与短摘要修复。保留可选邀请码和混元模型。 |
 
 ## 7. 已知问题
 

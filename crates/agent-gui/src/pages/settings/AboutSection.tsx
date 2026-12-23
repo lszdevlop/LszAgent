@@ -21,10 +21,6 @@ import { toast } from "@liveagent/ui/components/ui/toast-manager";
 import { useLocale } from "@liveagent/ui/i18n/index";
 import { LSZ_APP_NAME, LSZ_DISABLE_AUTO_UPDATE } from "@liveagent/ui/lib/custom/lszCustomization";
 import { hostAwareErrorMessage } from "@liveagent/ui/lib/shared/hostErrors";
-import {
-  DiagnosticsExportRow,
-  OnboardingReopenRow,
-} from "@liveagent/ui/pages/settings/HelpSettingsRows";
 import { AgentActivationSwitch } from "@liveagent/ui/pages/settings/shared";
 import { useEffect, useId } from "react";
 import { getKBrainHealth } from "../../agent-ui-adapters/kbrainSettings";
@@ -390,12 +386,6 @@ export function AboutSection(props: AboutSectionProps) {
               />
             </>
           ) : null}
-        </SettingsCard>
-      </SettingsSection>
-      <SettingsSection title={t("settings.aboutHelp")}>
-        <SettingsCard>
-          <OnboardingReopenRow data-settings-anchor="about-onboarding" />
-          <DiagnosticsExportRow data-settings-anchor="about-diagnostics" />
         </SettingsCard>
       </SettingsSection>
     </div>

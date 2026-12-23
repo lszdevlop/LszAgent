@@ -23,6 +23,7 @@ import {
   LSZ_DISABLE_API_KEY_REVEAL,
   lszDefaultDestinationChanged,
 } from "@liveagent/ui/lib/custom/lszCustomization";
+import type { ProviderProbeInput } from "@liveagent/ui/lib/diagnostics/probeResults";
 import { loadThinkingLiveSupplement } from "@liveagent/ui/lib/models/thinkingLive";
 import {
   applyCliIdentity,
@@ -42,6 +43,7 @@ import {
   createModelOrderSnapshot,
   findNewModelIds,
 } from "@liveagent/ui/lib/providers/modelVendor";
+import { pickProviderProbeModel } from "@liveagent/ui/lib/providers/providerProbe";
 import { isGatewayWebuiRuntime } from "@liveagent/ui/lib/runtimeEnv";
 import {
   applyModelImageMode,
@@ -307,6 +309,8 @@ function useProviderModalController({
     modelsUrl: providerType === "gemini" ? "" : modelsUrl,
     usageQuery,
   });
+  // Both discovery and diagnostics resolve a stored secret by provider ID.
+  const requestProviderId = destinationChanged ? undefined : initialData?.id;
   const apiKey = destinationChanged && apiKeyDraft === initialKeyDisplay ? "" : apiKeyDraft;
   const apiKeyIsRedactedDisplay = initialUsesRedactedApiKey && apiKey === REDACTED_SECRET_DISPLAY;
   const apiKeyIsStoredValue =
@@ -449,7 +453,7 @@ function useProviderModalController({
           useSystemProxy,
           isFullUrl,
           modelsUrl: providerType === "gemini" ? "" : modelsUrl,
-          providerId: destinationChanged ? undefined : initialData?.id,
+          providerId: requestProviderId,
           customHeaders: effectiveCustomHeaders,
         });
         if (generation !== modelFetchGeneration.current) return;
@@ -481,13 +485,12 @@ function useProviderModalController({
       }
     },
     [
-      destinationChanged,
       effectiveCustomHeaders,
-      initialData?.id,
       isFullUrl,
       modelsUrl,
       providerType,
       requestFormat,
+      requestProviderId,
       useSystemProxy,
     ],
   );
@@ -964,6 +967,41 @@ function useProviderModalController({
     () => applyModelOrderSnapshot(models, modelDisplayOrder),
     [models, modelDisplayOrder],
   );
+  // Draft for "Test connection": the fields model discovery sends, read from the
+  // editor as it stands (unsaved edits included), plus the model for the chat step.
+  const editingModelId = editingModel?.model.id;
+  const probeInput = useMemo<ProviderProbeInput>(
+    () => ({
+      type: providerType,
+      requestFormat,
+      baseUrl: baseUrl.trim(),
+      apiKey: apiKeyForRequest,
+      useSystemProxy,
+      isFullUrl,
+      modelsUrl: providerType === "gemini" ? "" : modelsUrl,
+      providerId: requestProviderId,
+      customHeaders: effectiveCustomHeaders,
+      model: pickProviderProbeModel(
+        orderedModels.map((model) => model.id),
+        activeModels,
+        editingModelId,
+      ),
+    }),
+    [
+      activeModels,
+      apiKeyForRequest,
+      baseUrl,
+      editingModelId,
+      effectiveCustomHeaders,
+      isFullUrl,
+      modelsUrl,
+      orderedModels,
+      providerType,
+      requestFormat,
+      requestProviderId,
+      useSystemProxy,
+    ],
+  );
   const modelSearchQuery = modelSearch.trim().toLowerCase();
   const visibleModels = useMemo(
     () =>
@@ -1121,6 +1159,7 @@ function useProviderModalController({
     onClose,
     openModelSettings,
     persistedUsageQueryProviderId,
+    probeInput,
     promptCacheHintMode,
     promptCacheRetention,
     promptCachingEnabled,

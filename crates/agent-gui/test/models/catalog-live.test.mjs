@@ -131,13 +131,30 @@ test("generator renders the checked-in snapshot from the sections it publishes",
 // 校验（§7.2 六项 + 形状）
 // ---------------------------------------------------------------------------
 
-test("Xiaomi accepts the three current models but rejects a partial pair", () => {
+test("Tencent includes the HY family from Token Plan without its reseller aliases", () => {
+  const section = generator.SECTIONS.find(({ key }) => key === "tencent");
+  assert.deepEqual(section.sources, ["tencent-coding-plan", "tencent-token-plan"]);
+  const ids = bundled.MODEL_CATALOG.tencent.map(({ id }) => id);
+  assert.ok(ids.some((id) => /^hy\d/i.test(id)));
+  assert.ok(!ids.some((id) => /^(deepseek|qwen|glm|kimi)-/i.test(id)));
+});
+
+test("parseRuntimeCatalog enforces Xiaomi and Tencent section minimums", () => {
   const { catalogLive } = freshModules();
-  const sample = (n) => makeDocument((sections) => {
-    sections.xiaomi = sections.xiaomi.slice(0, n);
-  });
-  assert.equal(catalogLive.parseRuntimeCatalog(sample(3)).ok, true);
-  assert.equal(catalogLive.parseRuntimeCatalog(sample(2)).reason, "section-minimum");
+  for (const [section, minimum] of Object.entries({ xiaomi: 3, tencent: 4 })) {
+    const atSize = (size) => makeDocument((sections) => {
+      sections[section] = sections[section].slice(0, size);
+    });
+    const document = atSize(minimum);
+    assert.equal(document.minimums[section], minimum);
+    const accepted = catalogLive.parseRuntimeCatalog(document);
+    assert.equal(accepted.ok, true, accepted.detail);
+    assert.equal(accepted.catalog.sections[section].length, minimum);
+
+    const rejected = catalogLive.parseRuntimeCatalog(atSize(minimum - 1));
+    assert.equal(rejected.ok, false, section);
+    assert.equal(rejected.reason, "section-minimum", rejected.detail);
+  }
 });
 
 test("parseRuntimeCatalog rejects each invalid document as a whole", () => {
