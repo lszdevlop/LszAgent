@@ -37,10 +37,8 @@ if grep -q '^application-debuggable' <<<"$badging"; then
   echo "The release APK must not be debuggable." >&2
   exit 1
 fi
-contents="$(unzip -Z1 "$output")"
-for program in libkbrain.so libgateway.so; do
-  grep -Fxq "lib/arm64-v8a/$program" <<<"$contents"
-done
+"$build_tools/zipalign" -c -P 16 4 "$output"
+bash scripts/release/verify-android-alignment.sh "$output" arm64-v8a
 if [ -n "${LIVEAGENT_APP_VERSION:-}" ]; then
   grep -qF "versionName='$LIVEAGENT_APP_VERSION'" <<<"$badging"
 fi

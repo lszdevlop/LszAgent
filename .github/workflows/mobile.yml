@@ -9,6 +9,7 @@ on:
       - "crates/agent-mobile/**"
       - "scripts/release/build-android-backend.mjs"
       - "scripts/release/build-android-release.sh"
+      - "scripts/release/verify-android-alignment.sh"
       - "scripts/release/kbrain.lock.json"
       - ".github/workflows/mobile.yml"
   push:
@@ -18,9 +19,15 @@ on:
       - "crates/agent-mobile/**"
       - "scripts/release/build-android-backend.mjs"
       - "scripts/release/build-android-release.sh"
+      - "scripts/release/verify-android-alignment.sh"
       - "scripts/release/kbrain.lock.json"
       - ".github/workflows/mobile.yml"
   workflow_dispatch:
+    inputs:
+      android_release_tag:
+        description: Existing version tag for a main-only Android rebuild (no publication)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -58,6 +65,17 @@ jobs:
           go-version-file: crates/agent-gateway/go.mod
           cache-dependency-path: crates/agent-gateway/go.sum
 
+      - name: Use the requested version for an Android rebuild
+        if: github.event_name == 'workflow_dispatch' && inputs.android_release_tag != ''
+        env:
+          REBUILD_TAG: ${{ inputs.android_release_tag }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$REBUILD_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git ls-remote --exit-code --refs origin "refs/tags/$REBUILD_TAG"
+          node scripts/release/prepare-app-version-from-tag.mjs "$REBUILD_TAG" --github-env "$GITHUB_ENV"
+
       - name: Test and lint
         working-directory: crates/agent-mobile/android
         run: sh gradlew --console=plain testDebugUnitTest lintDebug
@@ -82,6 +100,7 @@ jobs:
             node scripts/release/build-android-backend.mjs --abi "$abi"
             (cd crates/agent-mobile/android && sh gradlew --console=plain assembleDebug)
             cp crates/agent-mobile/android/app/build/outputs/apk/debug/app-debug.apk "apk/liveagent-$abi-debug.apk"
+            bash scripts/release/verify-android-alignment.sh "apk/liveagent-$abi-debug.apk" "$abi"
           done
           ls -l apk
 
@@ -116,8 +135,16 @@ jobs:
           retention-days: 1
 
   android-smoke:
-    name: Android on an emulator
+    name: Android on an emulator (${{ matrix.page_size }} bytes)
     needs: android
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - page_size: 4096
+            target: google_apis
+          - page_size: 16384
+            target: google_apis_ps16k
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -134,7 +161,7 @@ jobs:
 
       - name: Start the emulator
         env:
-          IMAGE: system-images;android-36;google_apis;x86_64
+          IMAGE: system-images;android-36;${{ matrix.target }};x86_64
         run: |
           set -euo pipefail
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -173,12 +200,19 @@ jobs:
           test "$(adb shell getenforce | tr -d '\r')" = Enforcing
 
       - name: Install the app and use it
-        run: node crates/agent-mobile/test/android-smoke.mjs apk/liveagent-x86_64-debug.apk smoke
+        env:
+          EXPECTED_PAGE_SIZE: ${{ matrix.page_size }}
+        run: |
+          set -euo pipefail
+          actual="$(adb shell getconf PAGE_SIZE | tr -d '\r')"
+          echo "Android page size: $actual"
+          test "$actual" = "$EXPECTED_PAGE_SIZE"
+          node crates/agent-mobile/test/android-smoke.mjs apk/liveagent-x86_64-debug.apk smoke
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: liveagent-android-smoke
+          name: liveagent-android-smoke-${{ matrix.page_size }}
           path: |
             smoke
             emulator.log

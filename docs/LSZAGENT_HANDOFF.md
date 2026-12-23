@@ -18,6 +18,7 @@
 - 桌面端沿用下方 v2.0.47 回归项。连接测试、发现模型和用量查询都要验证新地址不会使用旧的隐藏 Key，撤销地址编辑可以继续使用原设置。
 - Android 运行本地 K-brain 和 Gateway，使用 WebUI 的模型服务设置。正式包 `com.lszdevlop.lszagent` 与调试包分开安装。验证中英文启动页、通知、聊天、命令执行、进程恢复和重启。iOS 只测试源码及模拟器构建。
 - 发版前检查 Mobile、CI、Desktop E2E。对照 [Android 签名配置](operations/deployment.md) 及 `scripts/release/build-android-release.sh` 校验证书、版本、包名和内置程序。已有用户更新必须沿用原证书。
+- v2.0.48 的首个 Android 包 `versionCode=29966872` 仅按 4 KB 对齐。16 KB 兼容包由标签之后的 Android 构建修复生成，沿用版本名和证书，内部版本码更高。用 [Mobile 工作流](operations/deployment.md#android-单独重建)复现。原标签仍对应桌面包与 Gateway。
 
 ### v2.0.47 回归要点
 

@@ -49,6 +49,7 @@
 | 更新公告不自动弹出 | `crates/agent-gui/src/App.tsx` | `useReleaseAnnouncementController` 的 `enabled` 前加 `LSZ_AUTO_SHOW_RELEASE_ANNOUNCEMENT &&`；公告会盖住邀请码弹窗并把它点掉。手动查看（设置 → 关于）不受影响 |
 | 在线自动更新 | `crates/agent-gui/src-tauri/src/{custom.rs,commands/app/update.rs}`<br>`crates/agent-gui/src-tauri/tauri.conf.json`、`tauri.*.release.conf.json`<br>`crates/agent-gui/src/{App.tsx,pages/settings/AboutSection.tsx}` | 复用官方在线更新检测与安装规则，更新源指向公开仓库 `lszdevlop/LszAgent`，内置独立 Minisign 公钥验签并自动发布 `latest.json` |
 | Android 独立版 | `crates/agent-mobile/android/app`、`crates/agent-mobile/test/android-smoke.mjs`、`scripts/release/build-android-release.sh` | 保留包名 `com.lszdevlop.lszagent`、中英文品牌和独立签名证书指纹。调试包后缀为 `.debug`。Kotlin 命名空间、协议字段和 WebView 用户代理与上游兼容。 |
+| Android 内存页 | `scripts/release/build-android-backend.mjs`、`scripts/release/verify-android-alignment.sh`、`.github/workflows/mobile.yml` | Go 通过外部链接器生成 16 KB 对齐程序。检查 APK 内的两个 ELF，在 4 KB 和 16 KB 模拟器上分别运行。 |
 | CI 自动构建安装包 | `.github/workflows/desktop-release.yml` | 产物名统一为 `LszAgent-*`，自动签名更新包并上传 `latest.json` 在线更新清单 |
 
 ---

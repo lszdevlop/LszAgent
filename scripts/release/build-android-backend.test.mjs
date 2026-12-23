@@ -50,6 +50,11 @@ test("builds both programs with the newest NDK and cgo", () =>
     const { env } = calls[0].options;
     assert.deepEqual([env.CGO_ENABLED, env.GOOS, env.GOARCH], ["1", "android", "arm64"]);
     assert.match(env.CC, /ndk.29\.0\.2.*aarch64-linux-android26-clang/);
+    for (const { args } of calls) {
+      const flags = args[args.indexOf("-ldflags") + 1];
+      assert.ok(flags.split(" ").includes("-extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384"));
+      if (args.at(-1) === "./cmd/kn") assert.match(flags, /-X main\.revision=local/);
+    }
   }));
 
 test("targets the minSdk of the app", async () => {

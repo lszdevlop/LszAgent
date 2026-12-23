@@ -143,6 +143,14 @@ Keychain 中必须是带私钥的 `Developer ID Application` identity。若 macO
 | `CERT_DIR/developer_id_application.p12` | CI 导入的签名 identity。 |
 | `CERT_DIR/app key.md` | Apple app-specific password。 |
 
+### Android 单独重建
+
+仅 Android 构建需要修正时，可在 `main` 上手动运行 Mobile。填入已存在的正式标签作为 `android_release_tag`。源码取该次工作流的 `main` 提交，标签只决定版本名。留空时使用开发版本。该任务不发布文件。
+
+1. 核对标签与构建提交的差异，确认范围仅涉及 Android。保留 `libkbrain.so` 和 `libgateway.so` 的 16 KB 链接参数。打包后由 `verify-android-alignment.sh` 检查 ELF 加载段，正式包另查 ZIP 对齐和签名。
+2. 核对 Mobile 中 4 KB 和 16 KB 模拟器的页大小、安装、对话和恢复测试。下载 `liveagent-android-arm64`，核对包名、证书和版本名，确认 `versionCode` 严格高于已发布的版本。
+3. 仅更新相应版本的 APK，保留标签、桌面文件和 `latest.json`。从公开下载地址复验校验和与签名，记录构建提交和工作流链接。
+
 ## 桌面产物
 
 `desktop-release.yml` 产物：

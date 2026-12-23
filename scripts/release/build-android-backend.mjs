@@ -13,6 +13,9 @@ const defaultOutput = join(root, "crates/agent-mobile/android/app/src/main/jniLi
 
 // Keep the API level equal to minSdk in crates/agent-mobile/android/app/build.gradle.kts.
 const MIN_SDK = 26;
+// Both executables run on 4 KiB and 16 KiB devices. Older runner NDKs
+// still default to 4 KiB, so pass the alignment to the external linker.
+const PAGE_FLAGS = "-extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384";
 // x86_64 only helps on emulators, and only with seccomp off: the Gateway's
 // SQLite makes calls there that Android does not allow apps (see mobile.md).
 const ABIS = {
@@ -76,7 +79,7 @@ export async function buildAndroidBackend(options = {}) {
       await mkdir(directory, { recursive: true });
       const buildEnv = { ...env, CGO_ENABLED: "1", GOOS: "android", GOARCH: goarch, CC: join(toolchain, `${clang}${exe}`) };
       const build = (cwd, name, flags, command) =>
-        run("go", ["build", "-trimpath", "-ldflags", `-s -w${flags}`, "-o", join(directory, name), command], {
+        run("go", ["build", "-trimpath", "-ldflags", `-s -w ${PAGE_FLAGS}${flags}`, "-o", join(directory, name), command], {
           cwd,
           env: buildEnv,
           stdio: "inherit",
