@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-23",
-  "generatedAt": "2026-12-23T23:28:44.922Z",
+  "snapshotDate": "2026-12-24",
+  "generatedAt": "2026-12-24T23:13:14.359Z",
   "generator": {
     "commit": "9102eab3a65c194ee57fda20320d7807992de7ad",
     "sources": [
@@ -757,7 +757,7 @@
       {
         "id": "gemini-4-carbon",
         "contextWindow": 1048576,
-        "maxOutputToken": 32768,
+        "maxOutputToken": 65536,
         "inputModalities": [
           "text",
           "image",
@@ -3354,5 +3354,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "4ec716d60e473b81d1131730903a0d07a33b67c0caf74a35b538a8caff08dad8"
+  "sha256": "d22692a939fc39b3df3737ea262634af3c42e353cc14ed1bb256982938e1be20"
 }
