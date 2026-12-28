@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-25",
-  "generatedAt": "2026-12-25T18:57:45.455Z",
+  "snapshotDate": "2026-12-28",
+  "generatedAt": "2026-12-28T22:56:16.499Z",
   "generator": {
     "commit": "9102eab3a65c194ee57fda20320d7807992de7ad",
     "sources": [
@@ -2216,6 +2216,26 @@
           ],
           "off": false
         }
+      },
+      {
+        "id": "kimi-k3.2-flash",
+        "contextWindow": 1048576,
+        "maxOutputToken": 32000,
+        "inputModalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "thinking": {
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "off": false
+        }
       }
     ],
     "minimax": [
@@ -3354,5 +3374,5 @@
     "alibaba": 40,
     "tencent": 4
   },
-  "sha256": "5d221d82ff88829c22a397aa3b9d9f975b2124c29235b49b32242e8bdaa6acc6"
+  "sha256": "88fafc0923b5318329299bc58883e36d76721dd2ca25ff587fb125fd72a52c5c"
 }
